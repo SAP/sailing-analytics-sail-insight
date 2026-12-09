@@ -1,12 +1,14 @@
 // Compile and exercise the real TS clients and networking through an offline
 // fake fetch. Nothing in this test connects to the configured origins.
 const assert = require('node:assert/strict')
+const fs = require('node:fs')
 const path = require('node:path')
 const vm = require('node:vm')
 const { test } = require('node:test')
 const babel = require('@babel/core')
 
 const root = path.resolve(__dirname, '..')
+const src = fs.realpathSync(path.join(root, 'src'))
 const local = 'http://127.0.0.1:8888'
 const defaultUrl = 'https://default.example.test'
 const explicit = 'https://explicit.example.test'
@@ -19,8 +21,12 @@ const apiPrefixes = {
 
 function fixture({ e2e = true, dev = true, statuses = [] } = {}) {
   const calls = [], modules = new Map()
-  const load = (relative) => {
-    const file = path.join(root, 'src', relative + '.ts')
+  const load = (target) => {
+    // All app modules are transformed by Babel, including relative imports
+    // inserted by module-resolver. Never resolve a file outside this tree.
+    const file = fs.realpathSync(target.endsWith('.ts') ? target : target + '.ts')
+    const relative = path.relative(src, file)
+    assert.ok(relative && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative), 'App import must stay inside src')
     if (modules.has(file)) return modules.get(file)
     const previous = process.env.E2E_BACKEND_URL
     if (e2e) process.env.E2E_BACKEND_URL = local
@@ -41,7 +47,9 @@ function fixture({ e2e = true, dev = true, statuses = [] } = {}) {
         return new Response(JSON.stringify(status === 200 ? { access_token: 'synthetic-result' } : 'unavailable'), { status })
       },
       require(id) {
-        const name = id.startsWith('.') ? path.join(path.dirname(relative), id) : id
+        const isRelative = id.startsWith('./') || id.startsWith('../')
+        const target = isRelative ? path.resolve(path.dirname(file), id) : path.join(src, id)
+        const name = isRelative ? path.relative(src, target) : id
         if (name === 'api/authorization') return { tokenSigner: ({ headers }) => headers }
         if (name === 'api/schemas' || name === 'models') return {}
         if (name === 'models/User') return { mapResToUser: v => v }
@@ -52,13 +60,14 @@ function fixture({ e2e = true, dev = true, statuses = [] } = {}) {
         if (name === 'store') return { getStore: () => ({ getState: () => ({}) }) }
         if (name === 'helpers/Logger') return { groupedDebug() {} }
         if (name === '@react-native-firebase/crashlytics') return () => { throw new Error('No native Firebase in host checks') }
-        if (name.startsWith('api/')) return load(name)
+        if (name === 'react-native') return { Platform: { OS: 'android' } }
+        if (isRelative || /^(api|helpers)\//.test(name)) return load(target)
         return require(id)
       },
     }, { filename: file })
     return exports
   }
-  return { calls, auth: load('api/endpoints/auth').default, data: load('api/endpoints/resources').default, network: load('api/networking'), config: load('api/config') }
+  return { calls, auth: load(path.join(src, 'api/endpoints/auth')).default, data: load(path.join(src, 'api/endpoints/resources')).default, network: load(path.join(src, 'api/networking')), config: load(path.join(src, 'api/config')) }
 }
 const origins = ({ calls }) => calls.map(({ url }) => new URL(url).origin)
 
