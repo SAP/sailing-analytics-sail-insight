@@ -1,6 +1,9 @@
 jest.mock('api/authorization', () => ({ tokenSigner: jest.fn() }))
 jest.mock('environment', () => ({ DEV_MODE: true, isPlatformAndroid: true }))
-jest.mock('api/config', () => ({ HttpMethods: { GET: 'GET' } }))
+jest.mock('api/config', () => ({
+  HttpMethods: { GET: 'GET' },
+  getE2EBackendUrl: () => undefined, // Ordinary app mode, without a test backend.
+}))
 jest.mock('@react-native-firebase/crashlytics', () => () => ({ setAttribute: jest.fn(), recordError: jest.fn() }))
 jest.mock('helpers/Logger', () => ({ __esModule: true, default: { groupedDebug: jest.fn() } }))
 jest.mock('helpers/PersistentLog', () => ({ writePersistentLog: jest.fn() }))
