@@ -65,6 +65,8 @@ abstract class BaseButton<P = {}, S = {}, SS = any> extends React.Component<P & 
           dimensionOverride
         ]}
         disabled={isLoading || disabled}
+        accessibilityRole={this.props.accessibilityRole}
+        accessibilityLabel={this.props.accessibilityLabel}
         onPress={onPress}
       >
         {isLoading ? this.renderSpinner() : this.renderContent()}

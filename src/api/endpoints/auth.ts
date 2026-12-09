@@ -1,4 +1,4 @@
-import { getApiServerUrl, getSecurityGenerator, HttpMethods } from 'api/config'
+import { getApiServerUrl, getE2EBackendUrl, getSecurityGenerator, HttpMethods } from 'api/config'
 import { dataRequest, request } from 'api/handler'
 import AuthException from 'api/AuthException'
 import { LOGIN_FALLBACK_SERVER_URLS } from 'environment/init'
@@ -35,7 +35,7 @@ const securityEndpoints = (serverUrl: string) => {
 }
 
 const securityApi: (serverUrl?: string) => SecurityApi = (serverUrl) => {
-  const resolvedServerUrl = serverUrl ? serverUrl : getApiServerUrl()
+  const resolvedServerUrl = getApiServerUrl(serverUrl)
   const endpoints = securityEndpoints(resolvedServerUrl)
 
   // Builds the access-token request against an explicit host, so login can be
@@ -68,7 +68,7 @@ const securityApi: (serverUrl?: string) => SecurityApi = (serverUrl) => {
     // SAP Sailing hosts if that server is unreachable/broken. A rejected
     // credential (401 -> AuthException) is final and is NOT retried elsewhere.
     accessToken: async (email: string, password: string) => {
-      const hosts = uniq([resolvedServerUrl, ...LOGIN_FALLBACK_SERVER_URLS])
+      const hosts = getE2EBackendUrl() ? [resolvedServerUrl] : uniq([resolvedServerUrl, ...LOGIN_FALLBACK_SERVER_URLS])
       let lastError: any
       for (const host of hosts) {
         try {

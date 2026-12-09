@@ -3,7 +3,7 @@ import querystring from 'query-string'
 import { compose, includes, prop, __, when, mergeRight } from 'ramda'
 
 import { Signer, tokenSigner } from 'api/authorization'
-import { BodyType, HttpMethods } from 'api/config'
+import { BodyType, getE2EBackendUrl, HttpMethods } from 'api/config'
 import NetworkTimeoutException from 'api/NetworkTimeoutException'
 import { DEV_MODE, isPlatformAndroid } from 'environment'
 import Logger from 'helpers/Logger'
@@ -91,6 +91,12 @@ export const request = async (
     timeout = 10000,
   } = options
 
+  const e2eOrigin = getE2EBackendUrl()
+  // Before signing: deny direct requests outside the disposable server.
+  if (e2eOrigin && (typeof url !== 'string' || !url.startsWith(e2eOrigin + '/'))) {
+    throw new Error('E2E refused a request outside the owned backend')
+  }
+
   const data = body && { body: getBody(bodyType, body) }
 
   let headers = await getHeaders(url, method, body, bodyType, signer)
@@ -100,6 +106,7 @@ export const request = async (
     timeout,
     headers: mergeRight(headers, options.headers),
     credentials: 'omit',
+    ...(e2eOrigin ? { redirect: 'error' } : {}),
     ...data,
   }
   let response

@@ -214,7 +214,7 @@ export interface DataApi {
 }
 
 const getApi: (serverUrl?: string) => DataApi = (serverUrl) => {
-  const endpoints = apiEndpoints(serverUrl ? serverUrl : getApiServerUrl())
+  const endpoints = apiEndpoints(getApiServerUrl(serverUrl))
   return {
     requestRegattas: () => listRequest(endpoints.regatta()),
     requestRegatta: (regattaName, secret) => dataRequest(

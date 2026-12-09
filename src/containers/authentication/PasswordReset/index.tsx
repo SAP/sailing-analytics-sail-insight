@@ -76,6 +76,7 @@ class PasswordReset extends TextInputForm<{
               </Text>
               <View style={form.formSegment1}>
                 <TextInput
+                  testID="e2e-reset-username"
                   value={this.state.usernameOrEmail}
                   error={usernameError}
                   onChangeText={this.onUsernameOrEmailChange}

@@ -224,6 +224,7 @@ const coordinatesInput = Component((props: any) => compose(
     reduce(concat, nothing()))([
       textInput.contramap(mergeRight({
         decimal: false,
+        testID: `e2e-${props.unit}-degrees`,
         value: defaultTo('', props.degrees),
         inputStyle: { width: 70 },
         onBlur: value => {
@@ -239,6 +240,7 @@ const coordinatesInput = Component((props: any) => compose(
       text({ style: styles.symbolText }, '°'),
       textInput.contramap(mergeRight({
         decimal: true,
+        testID: `e2e-${props.unit}-minutes`,
         value: defaultTo('', props.minutes),
         inputStyle: { width: 115 },
         onBlur: value => {

@@ -5,6 +5,7 @@ import {
 import Swipeable from 'react-native-gesture-handler/Swipeable'
 import { RectButton } from 'react-native-gesture-handler'
 import { connect } from 'react-redux'
+import I18n from 'i18n'
 import Images from '@assets/Images'
 import { OnPressType } from 'helpers/types'
 import { Session } from 'models'
@@ -53,6 +54,9 @@ class SessionItem extends React.Component<ViewProps & {
       return (
         <RectButton
           style={styles.leftAction}
+          accessible
+          accessibilityRole="button"
+          accessibilityLabel={I18n.t(archived ? 'caption_unarchive_event' : 'caption_archive_event')}
           onPress={() => archived ? this.setArchiveValue(false) : this.setArchiveValue(true)}
         >
           {this.state.isArchiving ? (
