@@ -14,6 +14,7 @@ import * as teamForm from 'forms/team'
 import { ComparisonValidatorViewProps, validateNameExists, validateRequired, validateHandicap } from 'forms/validators'
 
 import Logger from 'helpers/Logger'
+import { showErrorAlert } from 'helpers/errorAlert'
 import { getErrorDisplayMessage } from 'helpers/texts'
 
 import { TeamTemplate } from 'models'
@@ -234,7 +235,7 @@ class TeamDetails extends TextInputForm<Props> {
       return true
     } catch (err) {
       Logger.debug(err)
-      Alert.alert(getErrorDisplayMessage(err))
+      showErrorAlert(getErrorDisplayMessage(err), undefined, err)
       return false
     } finally {
       this.setState({ isLoading: false })

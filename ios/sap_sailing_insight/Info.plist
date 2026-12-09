@@ -123,5 +123,9 @@
 	<array>
 		<string>sailinsight30-app.sapsailing.com</string>
 	</array>
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
 </dict>
 </plist>

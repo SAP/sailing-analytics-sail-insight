@@ -4,9 +4,10 @@
 
 import '@react-native-firebase/app';
 
-import {AppRegistry} from 'react-native';
-import App from './src/App';
+import {AppRegistry, ScrollView, Text} from 'react-native';
 import {name as appName} from './app.json';
+
+try { require('./src/helpers/globalErrorLogging').installGlobalErrorLogging(); } catch (_) {}
 
 function BootErrorScreen({error}) {
     const msg = String(error?.message ?? error);
@@ -27,6 +28,7 @@ const getApp = () => {
         // IMPORTANT: require inside try/catch so top-level errors surface
         return require('./src/App').default;
     } catch (e) {
+        try { void require('./src/helpers/globalErrorLogging').logStartupError(e); } catch (_) {}
         console.error('Boot error', e, e?.stack);
         return () => <BootErrorScreen error={e} />;
     }

@@ -451,5 +451,19 @@
   "text_communications_port": "Port",
   "text_communications_protocol": "Protokoll",
   "text_communications_server_on": "Server online",
-  "text_communications_server_off": "Server offline"
+  "text_communications_server_off": "Server offline",
+  "caption_error_details": "Details",
+  "caption_show_error_details": "Details anzeigen",
+  "caption_hide_error_details": "Details ausblenden",
+  "caption_copy_error_details": "Technische Details kopieren",
+  "error_recent_diagnostics_notice": "Aktuelle App-Diagnosedaten; sie beziehen sich möglicherweise nicht auf diesen Fehler.",
+  "error_diagnostics_empty": "Keine aktuellen App-Diagnosedaten verfügbar. Diese Daten beziehen sich möglicherweise nicht auf diesen Fehler.",
+  "error_diagnostics_unavailable": "Aktuelle App-Diagnosedaten konnten nicht gelesen werden. Sie beziehen sich möglicherweise nicht auf diesen Fehler.",
+  "error_copy_diagnostics": "Diagnosedaten konnten nicht kopiert werden. Bitte erneut versuchen.",
+  "text_show_error_details": "Technische Fehlerdetails anzeigen",
+  "text_diagnostics_copied_to_clipboard": "Diagnosedaten in die Zwischenablage kopiert",
+  "caption_copy_local_diagnostics": "Lokale Diagnose kopieren",
+  "text_local_logging": "Lokales App-Protokoll aktivieren",
+  "text_local_diagnostics_location_ios": "Protokolle: Dateien → Auf meinem iPhone → Sail Insight → sail-insight-logs. Der Dokumentenordner der App ist in Dateien sichtbar.",
+  "text_local_diagnostics_location_android": "Protokolle: Android/data/<App-ID>/files/sail-insight-logs (Zugriff je nach Dateimanager)."
 }

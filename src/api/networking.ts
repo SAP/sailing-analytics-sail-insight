@@ -7,6 +7,8 @@ import { BodyType, HttpMethods } from 'api/config'
 import NetworkTimeoutException from 'api/NetworkTimeoutException'
 import { DEV_MODE, isPlatformAndroid } from 'environment'
 import Logger from 'helpers/Logger'
+import { writePersistentLog } from 'helpers/PersistentLog'
+import { diagnosticUrl } from 'helpers/diagnosticsRedaction'
 import crashlytics from '@react-native-firebase/crashlytics'
 
 const responseHasFatalError = compose(
@@ -102,12 +104,18 @@ export const request = async (
     credentials: 'omit',
     ...data,
   }
+  const started = Date.now()
   let response
   try {
     response = await timeoutPromise(fetch(url, fetchOptions), timeout, 'Server request timeout');
   } catch (err) {
+    void writePersistentLog('WARN', 'API', method, diagnosticUrl(url), 'connection error', (Date.now() - started) + 'ms', err)
     throw err
   } finally {
+    if (response && !(response.ok && /\/api\/v1\/gps_fixes(?:[?#]|$)/.test(url))) {
+      void writePersistentLog(response.ok ? 'INFO' : 'WARN', 'API', method, diagnosticUrl(url),
+        'HTTP ' + response.status, (Date.now() - started) + 'ms')
+    }
     if (DEV_MODE) {
       const headers = fetchOptions.headers
       let responseBody = null

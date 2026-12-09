@@ -1,6 +1,9 @@
-import { always, compose, concat, objOf, reduce, flatten, isEmpty,
+import ErrorDetails from 'components/ErrorDetails'
+import { writePersistentLog } from 'helpers/PersistentLog'
+import { showErrorAlert } from 'helpers/errorAlert'
+import { __, always, compose, concat, objOf, reduce, flatten, isEmpty,
   map, values, defaultTo, reject, isNil, when, equals, pick } from 'ramda'
-import { Alert, Platform, Keyboard } from 'react-native'
+import { Platform, Keyboard } from 'react-native'
 import { getErrorDisplayMessage } from 'helpers/texts'
 import { Component,  fold, nothing, fromClass, nothingAsClass,
   recomposeLifecycle as lifecycle,
@@ -62,6 +65,7 @@ const createEvent = (props: any) => async (formValues: any) => {
 
   Keyboard.dismiss()
   props.setApiErrors([])
+  props.setApiErrorRaw(null)
 
   if (!props.isNetworkConnected) {
     showNetworkRequiredSnackbarMessage()
@@ -71,7 +75,10 @@ const createEvent = (props: any) => async (formValues: any) => {
   try {
     await props.createEventActionQueue({ eventData: eventCreationData, navigation: props.navigation }).execute()
   } catch (e) {
-    props.setApiErrors([getErrorDisplayMessage(e)])
+    const message = getErrorDisplayMessage(e)
+    void writePersistentLog('WARN', 'Error shown to user (create event)', message, e)
+    props.setApiErrors([message])
+    props.setApiErrorRaw(e)
     props.updateCreatingEvent(false)
   }
 }
@@ -86,7 +93,7 @@ const formSettings = {
   form: EVENT_CREATION_FORM_NAME
 }
 
-const withApiErrors = withState('apiErrors', 'setApiErrors', [])
+const withApiErrors = compose(withState('apiErrors', 'setApiErrors', []), withState('apiErrorRaw', 'setApiErrorRaw', null))
 const nothingWhenNoErrors = branch(compose(
   isEmpty,
   reject(isNil),
@@ -105,7 +112,7 @@ const withBoatClasses = compose(
       selfTrackingApi().requestBoatClasses().then((boatClasses: BoatClassesBody[]) => {
         this.props.setBoatClasses(boatClasses)
       }).catch((err) => {
-        Alert.alert(I18n.t('error_load_boat_classes'), getErrorDisplayMessage(err))
+        showErrorAlert(I18n.t('error_load_boat_classes'), getErrorDisplayMessage(err), err)
       })
     }
   }))
@@ -117,8 +124,11 @@ const arrowUp = icon({
   style: { justifyContent: 'flex-end', height: 25 },
   iconStyle: { height: 12, tintColor: $declineColor } })
 
+const detailsRow = fromClass(ErrorDetails).contramap((props: any) => ({ error: props.apiErrorRaw }))
+
 const errorText = Component(props => compose(
   fold(props),
+  concat(__, detailsRow),
   concat(arrowUp),
   view({ style: styles.errorsContainer }),
   reduce(concat, nothing()),

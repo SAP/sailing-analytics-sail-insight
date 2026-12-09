@@ -1,3 +1,5 @@
+import ErrorDetails from 'components/ErrorDetails'
+import { writePersistentLog } from 'helpers/PersistentLog'
 import { compose, when, isEmpty, always, unless, includes, __, trim, toUpper } from 'ramda'
 import React, { ChangeEvent } from 'react'
 import { KeyboardType, NativeSyntheticEvent, TextInputChangeEventData, View, ImageBackground } from 'react-native'
@@ -54,7 +56,7 @@ interface Props {
 
 class RegisterBoat extends TextInputForm<Props> {
 
-  public state = { error: null, isLoading: false, showMore: false }
+  public state = { error: null, rawError: null, isLoading: false, showMore: false }
 
   private toggleShowMore(e: Event) {
     e.preventDefault();
@@ -137,6 +139,7 @@ class RegisterBoat extends TextInputForm<Props> {
                   isLoading={this.state.isLoading}>
                     {I18n.t('caption_add_boat').toUpperCase()}
                 </TextButton>
+                <ErrorDetails error={this.state.rawError} />
               </View>
             </View>
           </ScrollContentView>
@@ -159,7 +162,7 @@ class RegisterBoat extends TextInputForm<Props> {
     }
 
     try {
-      this.setState({ isLoading: true, error: null })
+      this.setState({ isLoading: true, error: null, rawError: null })
 
       const sailNumber = toUpper(values[FORM_KEY_SAIL_NUMBER])
       let countryList = []
@@ -192,7 +195,9 @@ class RegisterBoat extends TextInputForm<Props> {
         navigateBackToMain(this.props.navigation)
       }
     } catch (err) {
-      this.setState({ error: getErrorDisplayMessage(err) })
+      const message = getErrorDisplayMessage(err)
+      void writePersistentLog('WARN', 'Boat registration failed', message, err)
+      this.setState({ error: message, rawError: err })
     } finally {
       this.setState({ isLoading: false })
     }

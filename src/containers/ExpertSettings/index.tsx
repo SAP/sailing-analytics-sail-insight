@@ -1,6 +1,7 @@
 import Images from '@assets/Images'
 import FormTextInput from 'components/form/FormTextInput'
 import ScrollContentView from 'components/ScrollContentView'
+import LocalDiagnosticsSettings from 'components/LocalDiagnosticsSettings'
 import Text from 'components/Text'
 import TextButton from 'components/TextButton'
 import { validateRequired } from 'forms/validators'
@@ -49,6 +50,7 @@ class ExpertSettings extends TextInputForm<Props> {
           </View>
         </View>
         <View style={container.largeHorizontalMargin}>
+          <LocalDiagnosticsSettings />
           <EditItemSwitch
             style={styles.item}
             titleStyle={{ color: 'white' }}

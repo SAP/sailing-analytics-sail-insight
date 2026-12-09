@@ -1,5 +1,6 @@
 import crashlytics from '@react-native-firebase/crashlytics'
 
+import { writePersistentLog } from 'helpers/PersistentLog'
 import { call } from 'redux-saga/effects'
 
 export function* safe(effect: any) {
@@ -16,6 +17,7 @@ export function* safe(effect: any) {
     try {
       result = yield call(method, ...args)
     } catch (e) {
+      void writePersistentLog('WARN', 'API operation failed', e)
       crashlytics().setAttribute('saga', 'true')
       crashlytics().recordError(e)
     }

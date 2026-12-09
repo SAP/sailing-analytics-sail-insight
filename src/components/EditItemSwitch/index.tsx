@@ -35,6 +35,7 @@ class EditItemSwitch extends React.Component<ViewProps & {
     return (
       <Switch
         {...switchProps}
+        testID={this.props.testID}
         onValueChange={this.valueChanged}
         value={isLoading ? this.state.tempValue : switchValue}
       />

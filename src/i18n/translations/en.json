@@ -451,5 +451,19 @@
   "text_communications_port": "Port",
   "text_communications_protocol": "Protocol",
   "text_communications_server_on": "Server online",
-  "text_communications_server_off": "Server offline"
+  "text_communications_server_off": "Server offline",
+  "caption_error_details": "Details",
+  "caption_show_error_details": "Show details",
+  "caption_hide_error_details": "Hide details",
+  "caption_copy_error_details": "Copy technical details",
+  "error_recent_diagnostics_notice": "Recent app diagnostics; these may not relate to this failure.",
+  "error_diagnostics_empty": "No recent app diagnostics are available. These diagnostics may not relate to this failure.",
+  "error_diagnostics_unavailable": "Recent app diagnostics could not be read. They may not relate to this failure.",
+  "error_copy_diagnostics": "Could not copy diagnostics. Please try again.",
+  "text_show_error_details": "Show technical error details",
+  "text_diagnostics_copied_to_clipboard": "Diagnostics copied to clipboard",
+  "caption_copy_local_diagnostics": "Copy local diagnostics",
+  "text_local_logging": "Local app logging",
+  "text_local_diagnostics_location_ios": "Logs: Files → On My iPhone → Sail Insight → sail-insight-logs. The app’s Documents folder is visible in Files.",
+  "text_local_diagnostics_location_android": "Logs: Android/data/<app id>/files/sail-insight-logs (availability depends on your file browser)."
 }
