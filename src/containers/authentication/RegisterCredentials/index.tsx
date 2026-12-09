@@ -1,4 +1,5 @@
 import ErrorDetails from 'components/ErrorDetails'
+import { captureErrorDetails } from 'helpers/errorAlert'
 import { writePersistentLog } from 'helpers/PersistentLog'
 import React from 'react'
 import { View, ImageBackground } from 'react-native'
@@ -43,7 +44,7 @@ class RegisterCredentials extends TextInputForm<Props> {
 
   public state = {
     error: null,
-    rawError: null,
+    errorDetails: undefined as string | null | undefined,
     usernameError: null,
     passwordError: null,
     emailError: null,
@@ -118,7 +119,7 @@ class RegisterCredentials extends TextInputForm<Props> {
                   isLoading={isLoading}>
                     {I18n.t('caption_register').toUpperCase()}
                 </TextButton>
-                <ErrorDetails error={this.state.rawError} />
+                <ErrorDetails details={this.state.errorDetails} />
                 <Text onPress={() => this.props.navigation.navigate(Screens.Login)} style={text.mediumText}>
                   {I18n.t('text_login_already_account')} {'›'}
                 </Text>
@@ -132,7 +133,7 @@ class RegisterCredentials extends TextInputForm<Props> {
   }
 
   protected onSubmit = async (values: any) => {
-    this.setState({ error: null, rawError: null })
+    this.setState({ error: null, errorDetails: undefined })
 
     // custom validation
     let errorMsg = null
@@ -183,7 +184,7 @@ class RegisterCredentials extends TextInputForm<Props> {
     } catch (err) {
       const errorMessage = getErrorDisplayMessage(err)
       void writePersistentLog('WARN', 'Error shown to user (registration)', errorMessage, err)
-      this.setState({ error: errorMessage, rawError: err, usernameError: errorMessage })
+      this.setState({ error: errorMessage, errorDetails: captureErrorDetails(err), usernameError: errorMessage })
     } finally {
       this.setState({ isLoading: false })
     }

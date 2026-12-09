@@ -1,6 +1,17 @@
 const MASK = '[REDACTED]'
-const sensitive = /^(?:(?:access|refresh|id)?token|password|passwd|authorization|proxyauthorization|cookie|setcookie|secret|clientsecret|apikey|username|email|fullname|firstname|lastname|phone|device(?:id|uuid|identifier)|user(?:id|uuid|identifier))$/i
-const sensitiveKey = (key: string) => sensitive.test(key.replace(/[-_ ]/g, ''))
+// Keep one alias list for structured fields and inline/formatted fields.
+const sensitiveFields = [
+  '(?:access[-_ ]?|refresh[-_ ]?|id[-_ ]?)?token', 'password', 'passwd',
+  '(?:proxy[-_ ]?)?authorization', 'cookie', 'set[-_ ]?cookie', '(?:client[-_ ]?)?secret',
+  'api[-_ ]?key', '(?:user|author)[-_ ]?name', 'email', '(?:full|first|last)[-_ ]?name', 'phone',
+  '(?:(?:current[-_ ]?)?tracking[-_ ]?)?device[-_ ]?(?:id(?:entifier)?|uuid)',
+  'user[-_ ]?(?:id(?:entifier)?|uuid)', 'string[-_ ]?representation',
+].join('|')
+const sensitive = new RegExp('^(?:' + sensitiveFields + ')$', 'i')
+const inlineSensitive = new RegExp(
+  `((?:^|[\\s,({;?&\\[])["']?(?:${sensitiveFields})["']?\\s*[:=]\\s*)[^\\r\\n]*`,
+  'gi',
+)
 
 // Retain the host and known route names only. Dynamic path values, credentials,
 // fragments and *all* query values are unnecessary for request diagnostics.
@@ -22,9 +33,9 @@ export function diagnosticUrl(input: unknown): string {
 const safeText = (text: string): string => text
   .replace(/https?:\/\/[^\s"'<>]+/gi, diagnosticUrl)
   .replace(/\b(?:Bearer|Basic)\s+[^\s"'<>;,]+/gi, MASK)
-  // Cookie/authorization values may contain spaces, commas or multiple semicolon-separated cookies.
-  .replace(/((?:^|[\s,{])["']?(?:set-cookie|cookie|(?:proxy-)?authorization)["']?\s*[:=]\s*)[^\r\n]*/gi, '$1' + MASK)
-  .replace(/(["']?(?:password|passwd|(?:access|refresh|id)[-_]?token|token|(?:client[-_]?)?secret|api[-_]?key|username|email|(?:first|last|full)name|phone|(?:device|user)[-_]?(?:id(?:entifier)?|uuid))["']?\s*[:=]\s*)(?:"(?:[^"\\]|\\.)*(?:"|$)|'(?:[^'\\]|\\.)*(?:'|$)|[^\s,;&}\n]+)/gi, '$1' + MASK)
+  // Unstructured values can span words and contain delimiters (e.g. cookies).
+  // Suppress the rest of that line rather than guessing which words are private.
+  .replace(inlineSensitive, '$1' + MASK)
   .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, MASK)
   .replace(/[\w.+%-]+(?:@|%40)[A-Z\d.-]+\.[A-Z]{2,}/gi, MASK)
 
@@ -54,7 +65,7 @@ export function sanitizeDiagnostic(input: any): any {
     for (const key of Object.keys(value).slice(0, 64)) {
       if (remaining <= 0) break
       if (['__proto__', 'constructor', 'toJSON'].includes(key)) continue
-      result[safeText(key)] = sensitiveKey(key) ? MASK : visit(value[key], depth + 1)
+      result[safeText(key)] = sensitive.test(key) ? MASK : visit(value[key], depth + 1)
     }
     return result
   }

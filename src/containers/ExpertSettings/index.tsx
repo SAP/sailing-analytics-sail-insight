@@ -55,6 +55,7 @@ class ExpertSettings extends TextInputForm<Props> {
             style={styles.item}
             titleStyle={{ color: 'white' }}
             title={I18n.t('text_verbose_logging')}
+            testID="e2e-verbose-logging-switch"
             switchValue={this.props.verboseLogging}
             onSwitchValueChange={this.props.updateVerboseLoggingSetting}
           />

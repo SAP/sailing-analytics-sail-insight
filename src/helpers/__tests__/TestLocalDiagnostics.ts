@@ -107,3 +107,26 @@ test('bootstrap records only for opted-in installs and keeps the existing uncaug
     expect(log).not.toContain('before opt-in')
   } finally { (global as any).ErrorUtils = oldUtils }
 })
+test('masks actual account and tracking-device aliases in structured, JSON and inline diagnostics', () => {
+  const identities = {
+    errorCodeName: 'DEVICE_ALREADY_BOUND',
+    authorName: 'PRIVATE_PERSON_NAME',
+    currentTrackingDeviceId: { id: 'PRIVATE_TRACK_ID', stringRepresentation: 'PRIVATE_REPR' },
+    body: {
+      author_name: 'PRIVATE_PERSON_NAME',
+      device_identifier: ['PRIVATE_TRACK_ID'],
+      stringRepresentation: 'PRIVATE_REPR',
+    },
+  }
+  for (const response of [identities, JSON.stringify(identities)]) {
+    const saved = serializeDiagnostic({ body: response })
+    const details = getErrorDetails({ status: 409, data: response })
+    expect(saved).toContain('DEVICE_ALREADY_BOUND')
+    expect(details).toContain('DEVICE_ALREADY_BOUND')
+    expect(saved).not.toContain('PRIVATE_')
+    expect(details).not.toContain('PRIVATE_')
+  }
+  const inline = 'authorName: PRIVATE_PERSON_NAME no separate token required\n' +
+    'currentTrackingDeviceId={ id: PRIVATE_TRACK_ID, stringRepresentation: PRIVATE_REPR }'
+  expect(serializeDiagnostic(inline)).not.toContain('PRIVATE_')
+})

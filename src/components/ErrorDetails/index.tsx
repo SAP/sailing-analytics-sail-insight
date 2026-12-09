@@ -3,7 +3,7 @@ import { Platform, StyleSheet, TouchableOpacity, View, Alert } from 'react-nativ
 import Clipboard from '@react-native-clipboard/clipboard'
 
 import { diagnosticSettings } from 'helpers/diagnosticSettings'
-import { getErrorDetails } from 'helpers/errorAlert'
+import { showTechnicalErrorDetails } from 'helpers/errorAlert'
 import Text from 'components/Text'
 import I18n from 'i18n'
 
@@ -11,20 +11,19 @@ import I18n from 'i18n'
  * Collapsible technical error details for pro users, meant to sit under an
  * existing (red) error text. The details are selectable so they can be copied.
  */
-const ErrorDetails = ({ error }: { error: unknown }) => {
-  const details = diagnosticSettings().errorDetails ? getErrorDetails(error) : undefined
+const ErrorDetails = ({ details }: { details?: string | null }) => {
   const [expanded, setExpanded] = useState(false)
-  if (!details) {
+  if (!diagnosticSettings().errorDetails || details === undefined) {
     return null
   }
   return (
     <View style={styles.container}>
-      <TouchableOpacity onPress={() => setExpanded(!expanded)}>
+      <TouchableOpacity onPress={() => details ? setExpanded(!expanded) : void showTechnicalErrorDetails()}>
         <Text style={styles.toggle}>
-          {I18n.t(expanded ? 'caption_hide_error_details' : 'caption_show_error_details')}
+          {I18n.t(expanded && details ? 'caption_hide_error_details' : 'caption_show_error_details')}
         </Text>
       </TouchableOpacity>
-      {expanded && <>
+      {expanded && details && <>
         <Text selectable style={styles.details}>{details}</Text>
         <TouchableOpacity onPress={() => {
           try {

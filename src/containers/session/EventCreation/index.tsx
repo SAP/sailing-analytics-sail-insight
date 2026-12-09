@@ -1,6 +1,6 @@
 import ErrorDetails from 'components/ErrorDetails'
 import { writePersistentLog } from 'helpers/PersistentLog'
-import { showErrorAlert } from 'helpers/errorAlert'
+import { captureErrorDetails, showErrorAlert } from 'helpers/errorAlert'
 import { __, always, compose, concat, objOf, reduce, flatten, isEmpty,
   map, values, defaultTo, reject, isNil, when, equals, pick } from 'ramda'
 import { Platform, Keyboard } from 'react-native'
@@ -65,7 +65,7 @@ const createEvent = (props: any) => async (formValues: any) => {
 
   Keyboard.dismiss()
   props.setApiErrors([])
-  props.setApiErrorRaw(null)
+  props.setApiErrorDetails(undefined)
 
   if (!props.isNetworkConnected) {
     showNetworkRequiredSnackbarMessage()
@@ -78,7 +78,7 @@ const createEvent = (props: any) => async (formValues: any) => {
     const message = getErrorDisplayMessage(e)
     void writePersistentLog('WARN', 'Error shown to user (create event)', message, e)
     props.setApiErrors([message])
-    props.setApiErrorRaw(e)
+    props.setApiErrorDetails(captureErrorDetails(e))
     props.updateCreatingEvent(false)
   }
 }
@@ -93,7 +93,7 @@ const formSettings = {
   form: EVENT_CREATION_FORM_NAME
 }
 
-const withApiErrors = compose(withState('apiErrors', 'setApiErrors', []), withState('apiErrorRaw', 'setApiErrorRaw', null))
+const withApiErrors = compose(withState('apiErrors', 'setApiErrors', []), withState('apiErrorDetails', 'setApiErrorDetails', undefined))
 const nothingWhenNoErrors = branch(compose(
   isEmpty,
   reject(isNil),
@@ -124,7 +124,7 @@ const arrowUp = icon({
   style: { justifyContent: 'flex-end', height: 25 },
   iconStyle: { height: 12, tintColor: $declineColor } })
 
-const detailsRow = fromClass(ErrorDetails).contramap((props: any) => ({ error: props.apiErrorRaw }))
+const detailsRow = fromClass(ErrorDetails).contramap((props: any) => ({ details: props.apiErrorDetails }))
 
 const errorText = Component(props => compose(
   fold(props),

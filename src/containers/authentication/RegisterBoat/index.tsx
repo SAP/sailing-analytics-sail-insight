@@ -1,4 +1,5 @@
 import ErrorDetails from 'components/ErrorDetails'
+import { captureErrorDetails } from 'helpers/errorAlert'
 import { writePersistentLog } from 'helpers/PersistentLog'
 import { compose, when, isEmpty, always, unless, includes, __, trim, toUpper } from 'ramda'
 import React, { ChangeEvent } from 'react'
@@ -56,7 +57,7 @@ interface Props {
 
 class RegisterBoat extends TextInputForm<Props> {
 
-  public state = { error: null, rawError: null, isLoading: false, showMore: false }
+  public state = { error: null, errorDetails: undefined as string | null | undefined, isLoading: false, showMore: false }
 
   private toggleShowMore(e: Event) {
     e.preventDefault();
@@ -139,7 +140,7 @@ class RegisterBoat extends TextInputForm<Props> {
                   isLoading={this.state.isLoading}>
                     {I18n.t('caption_add_boat').toUpperCase()}
                 </TextButton>
-                <ErrorDetails error={this.state.rawError} />
+                <ErrorDetails details={this.state.errorDetails} />
               </View>
             </View>
           </ScrollContentView>
@@ -162,7 +163,7 @@ class RegisterBoat extends TextInputForm<Props> {
     }
 
     try {
-      this.setState({ isLoading: true, error: null, rawError: null })
+      this.setState({ isLoading: true, error: null, errorDetails: undefined })
 
       const sailNumber = toUpper(values[FORM_KEY_SAIL_NUMBER])
       let countryList = []
@@ -197,7 +198,7 @@ class RegisterBoat extends TextInputForm<Props> {
     } catch (err) {
       const message = getErrorDisplayMessage(err)
       void writePersistentLog('WARN', 'Boat registration failed', message, err)
-      this.setState({ error: message, rawError: err })
+      this.setState({ error: message, errorDetails: captureErrorDetails(err) })
     } finally {
       this.setState({ isLoading: false })
     }
