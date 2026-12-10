@@ -254,3 +254,64 @@ test('E2E build rejects combined, ARMv7, and unknown ABIs before dispatching Gra
   }
   assert.equal(f.calls(), '')
 })
+
+for (const [extra, expected] of [
+  [{}, '5037'],
+  [{ ANDROID_ADB_SERVER_PORT: '27247' }, '27247'],
+  [{ E2E_ADB_SERVER_PORT: '27247', ANDROID_ADB_SERVER_PORT: '5037' }, '27247'],
+]) {
+  test('ADB server port is validated and inherited: ' + JSON.stringify(extra), t => {
+    const f = fixture(t), env = runReceipt(f)
+    const result = f.run(`${f.source}; require_run; bash -c 'printf "%s" "$ANDROID_ADB_SERVER_PORT"'`, { ...env, ...extra })
+    ok(result); assert.equal(result.stdout, expected)
+  })
+}
+for (const value of ['0', '65536', 'abc', '27247; echo bad']) {
+  test('rejects invalid local ADB port: ' + value, t => {
+    const f = fixture(t)
+    assert.notEqual(f.run(f.source, { E2E_ADB_SERVER_PORT: value }).status, 0)
+    assert.equal(f.calls(), '')
+  })
+}
+for (const extra of [{ ADB_SERVER_SOCKET: 'tcp:elsewhere:27247' }, { ANDROID_ADB_SERVER_ADDRESS: 'elsewhere' }, { E2E_MAESTRO_ADB_PORT: '27247' }]) {
+  test('custom local server does not allow external targets: ' + JSON.stringify(extra), async t => {
+    const { f, env } = await ownerFixture(t)
+    assert.notEqual(f.run('e2e/run-on-device.sh', { ...env, E2E_ADB_SERVER_PORT: '27247', ...extra }).status, 0)
+    assert.doesNotMatch(f.calls(), /reverse tcp:| install |maestro .*test /)
+  })
+}
+test('custom ADB server uses the owned emulator direct endpoint for Maestro', async t => {
+  const { f, env } = await ownerFixture(t)
+  // Log the environment seen by the real shell entry point, not just its args.
+  const adb = fs.readFileSync(path.join(f.root, 'bin/adb'), 'utf8')
+  fs.writeFileSync(path.join(f.root, 'bin/adb'), adb.replace('set -eu', 'set -eu\necho "server=$ANDROID_ADB_SERVER_PORT" >>"$CALLS"'))
+  const result = f.run('e2e/run-on-device.sh', { ...env, E2E_ADB_SERVER_PORT: '27247' })
+  ok(result)
+  assert.match(f.calls(), /server=27247/)
+  assert.doesNotMatch(f.calls(), /server=5037/)
+  assert.match(f.calls(), /maestro --platform android --host 127.0.0.1 --port 5557 test /)
+  assert.doesNotMatch(f.calls(), /maestro .*--port (27247|5037) /)
+  assert.equal(f.run('e2e/run-on-device.sh', { ...env, E2E_ADB_SERVER_PORT: '27247', MAESTRO_STATUS: '7' }).status, 7)
+})
+test('custom ADB server still rejects a foreign emulator', async t => {
+  const { f, env } = await ownerFixture(t)
+  assert.notEqual(f.run('e2e/run-on-device.sh', { ...env, E2E_ADB_SERVER_PORT: '27247', FAKE_AVD_NAME: 'personal-avd' }).status, 0)
+  assert.doesNotMatch(f.calls(), /reverse tcp:| install |maestro .*test /)
+})
+test('regatta second launch inherits the selected ADB server, not first console port', async t => {
+  const { f, env } = await ownerFixture(t)
+  f.script('start-emulator.sh', 'echo "slot=$1 server=$ANDROID_ADB_SERVER_PORT console=${E2E_EMULATOR_PORT:-}" >>"$CALLS"; exit 73')
+  const result = f.run('e2e/regatta.sh', { ...env, E2E_ADB_SERVER_PORT: '27247', E2E_EMULATOR_PORT: '5556' })
+  assert.equal(result.status, 73)
+  assert.match(f.calls(), /^slot=b server=27247 console=$/m)
+})
+test('process inspection denial fails before building or creating run files', t => {
+  const f = fixture(t)
+  f.mock('ps', 'echo "Operation not permitted" >&2; exit 1')
+  const env = { ...f.env }; delete env.E2E_WORK_DIR
+  const result = spawnSync('bash', ['e2e/android.sh'], { cwd: f.root, env, encoding: 'utf8', timeout: 8000 })
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /Process inspection is denied/)
+  assert.equal(f.calls(), '')
+  assert.equal(fs.existsSync(path.join(f.root, 'e2e/work')), false)
+})

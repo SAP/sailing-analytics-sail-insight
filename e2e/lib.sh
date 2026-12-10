@@ -158,6 +158,16 @@ stop_owned_process() {
 maestro_device_args() {
   require_avd "$E2E_ANDROID_SERIAL"
   MAESTRO_DEVICE_ARGS=(--device "$E2E_ANDROID_SERIAL")
+  if [[ "$E2E_ADB_SERVER_PORT" != 5037 ]]; then
+    # Maestro 2.10.0 ignores the ADB server port during device discovery.
+    # Its --port is a direct adbd endpoint, NOT the ADB server port. Connect
+    # only to the verified owned emulator: console port + 1, on loopback.
+    local console_port="${E2E_ANDROID_SERIAL#emulator-}"
+    (( console_port >= 5554 && console_port <= 5682 && console_port % 2 == 0 )) || die 'Invalid owned emulator console port.'
+    # Direct Dadb connections have a TCP identity, not emulator-N. Do not pass
+    # the server serial to --device; platform filtering excludes unrelated iOS.
+    MAESTRO_DEVICE_ARGS=(--platform android --host 127.0.0.1 --port "$((console_port + 1))")
+  fi
 }
 
 detect_android_abi() {

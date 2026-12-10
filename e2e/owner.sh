@@ -8,7 +8,7 @@ require_run() {
   [[ "$E2E_BACKEND_URL" == "$(<"$E2E_WORK_DIR/backend.url")" ]] || die 'Foreign backend URL.'
   [[ "$E2E_USE_EXISTING_BACKEND" == 0 ]] || die 'Reusing a backend is forbidden.'
   [[ "${E2E_ALLOW_EXISTING_METRO:-0}" == 0 ]] || die 'External Metro not allowed.'
-  [[ "$E2E_ADB_SERVER_PORT" == 5037 && -z "${ADB_SERVER_SOCKET:-}${ANDROID_ADB_SERVER_ADDRESS:-}${E2E_MAESTRO_ADB_HOST:-}${E2E_MAESTRO_ADB_PORT:-}" ]] || die 'Custom adb targets not allowed.'
+  [[ -z "${ADB_SERVER_SOCKET:-}${ANDROID_ADB_SERVER_ADDRESS:-}${E2E_MAESTRO_ADB_HOST:-}${E2E_MAESTRO_ADB_PORT:-}" ]] || die 'Custom adb hosts/sockets not allowed; use E2E_ADB_SERVER_PORT for a local server.'
   [[ "$E2E_APP_ID" == "$E2E_EXPECTED_APP_ID" ]] || die 'Foreign app ID.'
   export ANDROID_AVD_HOME="$E2E_WORK_DIR/avd"
 }

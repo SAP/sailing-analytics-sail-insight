@@ -14,6 +14,11 @@ if [[ "${E2E_DIAGNOSTICS_TEST:-0}" == 1 ]]; then
 elif [[ -n "${E2E_FLOWS:-}" || "${E2E_DIAGNOSTICS_TEST:-0}" != 0 ]]; then
   echo 'Ordinary full suite does not accept a subset.' >&2; exit 2
 fi
+# Ownership checks need process inspection. Fail before creating a run or building.
+ps -ww -p "$$" -o args= >/dev/null || {
+  echo 'Process inspection is denied. Use an approved session/profile that permits ps for run-owned processes before retrying.' >&2
+  exit 1
+}
 umask 077
 mkdir -p "$ROOT_DIR/e2e/work" "$ROOT_DIR/e2e/artifacts"
 E2E_RUN_TOKEN="$(node -p 'require("crypto").randomBytes(12).toString("hex")')"
@@ -27,6 +32,7 @@ printf '%s\n' "$E2E_BACKEND_URL" >"$E2E_WORK_DIR/backend.url"
 # shellcheck source=e2e/lib.sh
 source "$ROOT_DIR/e2e/lib.sh"
 require_run
+log "Using local ADB server port $E2E_ADB_SERVER_PORT"
 E2E_ANDROID_ABI="$(detect_android_abi)"
 export E2E_ANDROID_ABI
 echo "Results: $E2E_ARTIFACTS_DIR"
