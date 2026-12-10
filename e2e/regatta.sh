@@ -26,7 +26,8 @@ export MAESTRO_REGATTA_NAME="Regatta ${run_id}"
 
 # --- device B -------------------------------------------------------------
 require_backend
-"$ROOT_DIR/e2e/start-emulator.sh" b
+# The optional fixed port belongs to device A; let B find a free one.
+E2E_EMULATOR_PORT= "$ROOT_DIR/e2e/start-emulator.sh" b
 serial_b="$(<"$E2E_WORK_DIR/android-b.serial")"
 [[ "$serial_a" != "$serial_b" ]] || die "Regatta requires two distinct emulators."
 for serial in "$serial_a" "$serial_b"; do

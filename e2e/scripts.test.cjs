@@ -150,6 +150,14 @@ test('ordinary launcher never accepts real devices, partial suites or pre-existi
   }
   assert.equal(f.calls(), '')
 })
+test('regatta keeps the first emulator port override out of the second launch', async t => {
+  const { f, env } = await ownerFixture(t)
+  // Stop immediately after observing slot B's launch; no real emulator is started.
+  f.script('start-emulator.sh', 'printf "emulator %s port=%s\\n" "$1" "${E2E_EMULATOR_PORT:-}" >>"$CALLS"; exit 73')
+  const result = f.run('e2e/regatta.sh', { ...env, E2E_EMULATOR_PORT: '5556' })
+  assert.equal(result.status, 73, result.stderr)
+  assert.match(f.calls(), /^emulator b port=$/m)
+})
 test('no inherited cleanup receipt can terminate an unrelated live PID', async t => {
   const { f, env } = await ownerFixture(t)
   fs.writeFileSync(path.join(f.env.E2E_WORK_DIR, 'metro.pid'), String(process.pid))
