@@ -77,8 +77,9 @@ export function serializeDiagnostic(value: any): string {
     // HTTP errors often set message and data to the entire response. Only the
     // opt-in detail viewer should format that content, never the persistent log.
     if (value && typeof value === 'object' && 'status' in value) {
-      value = { name: value.name || 'HTTP', status: value.status, method: value.method,
-        route: value.url ? diagnosticUrl(value.url) : undefined }
+      const url = value.diagnosticRoute || value.url
+      value = { name: value.name || 'HTTP', status: value.status, method: value.requestMethod || value.method,
+        route: url ? diagnosticUrl(url) : undefined }
     }
     const safe = sanitizeDiagnostic(value)
     return typeof safe === 'string' ? safe : JSON.stringify(safe) || '[Unavailable diagnostic]'

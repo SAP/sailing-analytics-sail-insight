@@ -63,6 +63,15 @@ test('privacy boundary masks credentials, request parameters, path ids and neste
   expect(detail).toContain('Status: 409'); expect(detail).toContain('POST https://'); expect(detail).toContain('CONFLICT')
   expect(detail).not.toContain(secret); expect(serializeDiagnostic(error)).not.toContain('CONFLICT')
 })
+test('caught HTTP errors keep the request metadata without persisting the response', () => {
+  const error = Object.assign(new Error('response text'), {
+    status: 409, data: 'response text', requestMethod: 'POST',
+    diagnosticRoute: 'https://server.test/api/v1/createEvent',
+  })
+  expect(JSON.parse(serializeDiagnostic(error))).toEqual({
+    name: 'Error', status: 409, method: 'POST', route: 'https://server.test/api/v1/createEvent',
+  })
+})
 test('rolling and retention remove only expired/closed owned logs, without ever deleting active file or exceeding 25 MiB', async () => {
   for (let i=0;i<12;i++) files.set(daily+'-'+String(i+1).padStart(6,'0')+'.log', Buffer.alloc(2*1024*1024))
   files.set(daily+'-000013.log', Buffer.alloc(1024*1024))
@@ -80,6 +89,30 @@ test('failed cleanup cannot allow an extra append over the storage budget', asyn
   fs.unlink.mockRejectedValueOnce(new Error('busy'))
   await setDiagnosticSetting('localLogging',true); await writePersistentLog('WARN','not enough disk')
   expect(files.size).toBe(1)
+})
+test('logging and Copy recover after the log directory is removed while the app is open', async () => {
+  await setDiagnosticSetting('localLogging', true)
+  await writePersistentLog('INFO', 'before removal')
+  expect(await readPersistentLogs()).toContain('before removal')
+  files.clear()
+  const readDirectory = fs.readDir.getMockImplementation()
+  const makeDirectory = fs.mkdir.getMockImplementation()
+  let removed = true
+  fs.readDir.mockImplementation((p: string) => removed
+    ? Promise.reject(new Error('Folder does not exist'))
+    : readDirectory(p))
+  fs.mkdir.mockImplementation((...args: any[]) => {
+    removed = false
+    return makeDirectory?.(...args)
+  })
+  try {
+    await expect(readPersistentLogs()).rejects.toThrow('Folder does not exist')
+    await writePersistentLog('INFO', 'after removal')
+    expect(await readPersistentLogs()).toContain('after removal')
+  } finally {
+    fs.readDir.mockImplementation(readDirectory)
+    fs.mkdir.mockImplementation(makeDirectory)
+  }
 })
 test('no logs on first launch, expiry still happens with logging off', async () => {
   files.set('sail-insight-2000-01-01.log',Buffer.from('old')); files.set('gps.db',Buffer.from('unrelated'))

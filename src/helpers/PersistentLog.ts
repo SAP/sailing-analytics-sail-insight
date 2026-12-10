@@ -47,8 +47,16 @@ const tail = (source: string, bytes: number): string => {
 const fileDay = (file: any): string => file.name.slice('sail-insight-'.length, 'sail-insight-'.length + 10)
 const expired = (file: any) => Date.parse(fileDay(file) + 'T00:00:00Z') <
   Date.parse(new Date().toISOString().slice(0, 10) + 'T00:00:00Z') - (RETENTION_DAYS - 1) * DAY_MS
-const ownedFiles = async (): Promise<any[]> => (await getRNFS().readDir(directory()))
-  .filter((file: any) => file.isFile() && OWN_FILE.test(file.name))
+const ownedFiles = async (): Promise<any[]> => {
+  try {
+    return (await getRNFS().readDir(directory()))
+      .filter((file: any) => file.isFile() && OWN_FILE.test(file.name))
+  } catch (error) {
+    // Files can remove the directory while the app is open. Recreate it on the next use.
+    initialized = false
+    throw error
+  }
+}
 const byDateAndPart = (a: any, b: any) => fileDay(a).localeCompare(fileDay(b)) ||
   part(a.name) - part(b.name)
 const part = (name: string) => Number((/-(\d{6})\.log$/.exec(name) || [0, 0])[1])
