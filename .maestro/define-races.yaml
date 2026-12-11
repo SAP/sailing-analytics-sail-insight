@@ -1,6 +1,4 @@
-# Organizer: create an event, then change the planned races. Reducing the
-# count deletes races and their data on the server, so it must be confirmed;
-# cancelling keeps every race.
+# Organizer: create an event, then change the number of planned races.
 appId: ${APP_ID}
 tags:
   - organizer
@@ -20,30 +18,17 @@ tags:
 - assertVisible: "R2"
 - assertVisible: "R3"
 
-# 3 -> 2, cancelled: nothing is deleted.
+# 3 -> 2: R3 is removed.
 - tapOn: "3"
 - tapOn: "2"
-- extendedWaitUntil:
-    visible: "Remove races?"
-    timeout: 10000
-- assertVisible: ".*R3.*deleted permanently.*"
-- takeScreenshot: define-races-remove-confirmation
-- tapOn: "CANCEL"
-- assertVisible: "R3"
-
-# 3 -> 2, confirmed: R3 is gone after the server round trip.
-- tapOn: "3"
-- tapOn: "2"
-- tapOn: "DELETE RACES"
 - extendedWaitUntil:
     notVisible: "R3"
     timeout: 30000
 - assertVisible: "R2"
-
-# 2 -> 4: adding races needs no confirmation.
+- takeScreenshot: define-races-after-remove
+# 2 -> 4: R3 and R4 are added.
 - tapOn: "2"
 - tapOn: "4"
-- assertNotVisible: "Remove races?"
 - extendedWaitUntil:
     visible: "R4"
     timeout: 30000

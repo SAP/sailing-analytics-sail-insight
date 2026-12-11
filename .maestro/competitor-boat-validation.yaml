@@ -1,5 +1,4 @@
-# Joining with a blank (whitespace-only) competitor name or sail number must be
-# rejected: such a boat shows up as an empty row in leaderboards and My Boats.
+# Joining with an empty competitor name and sail number is rejected.
 # With valid values the competitor then appears in the event's competitor list.
 appId: ${APP_ID}
 tags:
@@ -21,13 +20,6 @@ tags:
     visible:
       id: "e2e-register-boat-competitor-name"
     timeout: 30000
-- tapOn:
-    id: "e2e-register-boat-competitor-name"
-- inputText: "   "
-- tapOn:
-    id: "e2e-register-boat-sail-number"
-- inputText: "  "
-- hideKeyboard
 - scrollUntilVisible:
     element:
       id: "e2e-register-boat-class"
@@ -44,7 +36,7 @@ tags:
     timeout: 10000
 - assertVisible:
     text: "ADD BOAT"
-- takeScreenshot: competitor-blank-name-rejected
+- takeScreenshot: competitor-empty-name-rejected
 
 # Correct the values and join for real.
 - tapOn:

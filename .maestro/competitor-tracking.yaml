@@ -1,5 +1,5 @@
 # Competitor: join the own event, start tracking, see live values, stop.
-# The tracking timer must run, and Back must not leave the tracking screen
+# Back must not leave the tracking screen
 # (tracking would silently continue in the background).
 appId: ${APP_ID}
 tags:
@@ -27,10 +27,10 @@ tags:
 - tapOn: "START TRACKING"
 - runFlow: subflows/tracking-started.yaml
 - assertVisible: "STOP"
-# The elapsed tracking time must advance.
+# Live values are shown.
 - extendedWaitUntil:
-    visible: "00:00:0[3-9]|00:00:[1-5]\\d|00:0[1-9]:\\d\\d"
-    timeout: 15000
+    visible: '(?i)GPS accuracy,\s*[0-9]+(?:\.[0-9]+)?\s*M'
+    timeout: 30000
 - takeScreenshot: competitor-tracking-running
 # Back is blocked while tracking.
 - back

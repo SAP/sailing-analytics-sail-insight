@@ -57,7 +57,6 @@ tags:
     timeout: 30000
 - tapOn: "3"
 - tapOn: "1"
-- tapOn: "DELETE RACES"
 - extendedWaitUntil:
     notVisible: "R2"
     timeout: 30000

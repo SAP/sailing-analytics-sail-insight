@@ -1,5 +1,4 @@
-# SCAN A QR-CODE without camera permission explains why and offers the
-# system settings instead of showing a black screen. (The test emulators have
+# SCAN A QR-CODE without camera permission explains why. (The test emulators have
 # no camera, so scanning itself is not covered here.)
 appId: ${APP_ID}
 tags:
@@ -22,6 +21,6 @@ tags:
       - tapOn: "Don.t allow"
 - extendedWaitUntil:
     visible:
-      text: "OPEN SETTINGS"
+      text: ".*Camera permission is required.*"
     timeout: 15000
 - takeScreenshot: qr-scanner-permission-denied

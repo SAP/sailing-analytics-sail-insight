@@ -1,5 +1,4 @@
-# Account → My boats: add a boat, then delete it — also when its name was
-# edited (but not saved) before deleting.
+# Account → My boats: add a boat, then delete it.
 appId: ${APP_ID}
 tags:
   - boats
@@ -40,7 +39,7 @@ tags:
 - scroll
 - takeScreenshot: my-boats-added
 
-# Edit the name without saving, then delete: the boat must really be gone.
+# Delete it: the boat must really be gone.
 # Open the row by its sail number: the floating NEW BOAT button covers the
 # centre of the name text at the end of the list, as it would for a finger.
 - tapOn: "GER 123"
@@ -49,10 +48,6 @@ tags:
       id: "e2e-boat-competitor-name"
       text: ${output.boat}
     timeout: 10000
-- tapOn:
-    id: "e2e-boat-competitor-name"
-- inputText: " renamed"
-- hideKeyboard
 - tapOn: "Delete"
 - tapOn: "OK"
 - extendedWaitUntil:

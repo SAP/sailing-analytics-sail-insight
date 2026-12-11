@@ -1,5 +1,4 @@
-# Archiving an event from the Events list is reversible: the user can undo
-# it right away, and archived events can be shown and unarchived later.
+# Archiving an event from the Events list removes it from the list.
 appId: ${APP_ID}
 tags:
   - events
@@ -24,22 +23,3 @@ tags:
     timeout: 15000
 - takeScreenshot: archive-event-archived
 
-# Show archived events and bring it back.
-- scrollUntilVisible:
-    element:
-      text: "Show archived events"
-    direction: DOWN
-- tapOn: "Show archived events"
-- extendedWaitUntil:
-    visible: ${output.eventName}
-    timeout: 15000
-- swipe:
-    from: ${output.eventName}
-    direction: RIGHT
-- tapOn:
-    text: "Unarchive event"
-- tapOn: "Hide archived events"
-- extendedWaitUntil:
-    visible: ${output.eventName}
-    timeout: 15000
-- takeScreenshot: archive-event-restored

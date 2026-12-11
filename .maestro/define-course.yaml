@@ -1,6 +1,6 @@
 # Organizer: define R1's course and place the start/finish pin at the
-# device's GPS position. The position must be the real current one (the
-# editor used to send empty coordinates) and must survive saving.
+# device's GPS position. The position must be the real current one and must
+# survive saving.
 appId: ${APP_ID}
 tags:
   - organizer
@@ -15,6 +15,17 @@ tags:
 - setLocation:
     latitude: 54.35
     longitude: 10.15
+# Get a GPS fix first, as on a phone that is already tracking. Pinging before
+# the first fix is an advanced case (.maestro/advanced/).
+- runFlow:
+    file: subflows/join-as-competitor.yaml
+    env:
+      COMPETITOR_NAME: "Course Sailor"
+      SAIL_NUMBER: "GER 77"
+- runFlow:
+    file: subflows/course-gps-ready.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
 - tapOn: "DEFINE RACES"
 - extendedWaitUntil:
     visible: "R1"

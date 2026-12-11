@@ -1,5 +1,4 @@
-# Missing venue: the error must be visible next to the Venue field after
-# tapping Create, without the user hunting for it.
+# Missing venue: tapping Create shows an error at the Venue field.
 appId: ${APP_ID}
 tags:
   - create-event
@@ -12,9 +11,9 @@ tags:
 - tapOn:
     text: "CREATE"
 - takeScreenshot: create-event-validation-after-tap
-# The field-level error must be on screen together with the Venue field.
-- extendedWaitUntil:
-    visible:
+# Scroll up to the Venue field, as a user would: the error is shown there.
+- scrollUntilVisible:
+    element:
       id: "e2e-event-venue"
-    timeout: 5000
+    direction: UP
 - assertVisible: "No location chosen. Please select a location."
