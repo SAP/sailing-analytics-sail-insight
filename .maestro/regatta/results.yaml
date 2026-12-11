@@ -5,6 +5,8 @@
 # (.maestro/regatta-edge/leaderboard-lists-all-boats.yaml).
 appId: ${APP_ID}
 ---
+# Starts on the Tracking screen (the Leaderboard screen also shows "My rank").
+- assertVisible: "STOP"
 - assertVisible: "My Rank"
 - extendedWaitUntil:
     visible: "1"
