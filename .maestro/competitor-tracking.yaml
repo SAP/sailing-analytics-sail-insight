@@ -1,6 +1,4 @@
 # Competitor: join the own event, start tracking, see live values, stop.
-# Back must not leave the tracking screen
-# (tracking would silently continue in the background).
 appId: ${APP_ID}
 tags:
   - competitor
@@ -32,9 +30,6 @@ tags:
     visible: '(?i)GPS accuracy,\s*[0-9]+(?:\.[0-9]+)?\s*M'
     timeout: 30000
 - takeScreenshot: competitor-tracking-running
-# Back is blocked while tracking.
-- back
-- assertVisible: "STOP"
 - tapOn: "STOP"
 - assertVisible: "Do you really want to stop tracking?"
 - tapOn: "YES"

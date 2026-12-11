@@ -72,9 +72,12 @@ tags:
 - assertVisible: "END EVENT"
 - tapOn: "END EVENT"
 - tapOn: "YES"
+# Ended: the End Event section is gone from the bottom of the overview.
+- scrollUntilVisible:
+    element: "COPY EDIT LINK"
+    direction: DOWN
+- scroll
 - extendedWaitUntil:
-    visible: ".*Your event has been ended\\..*"
+    notVisible: "END EVENT"
     timeout: 30000
 - takeScreenshot: organizer-event-ended
-- tapOn: "OK"
-- assertNotVisible: "END EVENT"
