@@ -4,10 +4,13 @@ import Clipboard from '@react-native-clipboard/clipboard'
 import I18n from 'i18n'
 import EditItemSwitch from 'components/EditItemSwitch'
 import Text from 'components/Text'
-import TextButton from 'components/TextButton'
+import TextButtonComponent from 'components/TextButton'
 import { diagnosticSettings, loadDiagnosticSettings, Option, setDiagnosticSetting } from 'helpers/diagnosticSettings'
 import { readPersistentLogs } from 'helpers/PersistentLog'
 import styles from 'containers/ExpertSettings/styles'
+
+// Type-only: TextButton's class declaration (protected state) fails TS2786 at every use on main.
+const TextButton = TextButtonComponent as unknown as React.ComponentType<any>
 
 export default function LocalDiagnosticsSettings() {
   const [values, setValues] = useState(diagnosticSettings)
