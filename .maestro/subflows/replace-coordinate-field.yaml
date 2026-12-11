@@ -1,0 +1,16 @@
+# Android text selection replaces the whole field, including text to the
+# right of the caret. Long-press may already select the entire numeric value.
+appId: ${APP_ID}
+---
+- longPressOn:
+    id: ${FIELD_ID}
+- runFlow:
+    when:
+      visible: "(?i)^select all$"
+    commands:
+      - tapOn: "(?i)^select all$"
+- setClipboard: ${FIELD_VALUE}
+- pasteText
+- assertVisible:
+    id: ${FIELD_ID}
+    text: '^\Q${FIELD_VALUE}\E$'

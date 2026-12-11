@@ -21,7 +21,12 @@ export MAESTRO_CLI_NO_ANALYTICS=true
 
 wait_android_device "${E2E_DEVICE_WAIT_SECONDS:-120}" || die "Selected Android device $E2E_ANDROID_SERIAL did not become ready."
 require_avd "$E2E_ANDROID_SERIAL"
-adb -s "$E2E_ANDROID_SERIAL" reverse "tcp:$E2E_BACKEND_PORT" "tcp:$E2E_BACKEND_PORT"
+# A fresh Google Play image updates Play services from the Play Store in the
+# background; installPackageLI then kills every app bound to it mid-journey.
+# Disable the store on this run-owned AVD only. Play services keeps working.
+adb -s "$E2E_ANDROID_SERIAL" shell pm disable-user --user 0 com.android.vending >/dev/null ||
+  log 'Play Store not present on this image; no background updates to stop.'
+# Only Metro is tunnelled. The backend is reached via 10.0.2.2 (see lib.sh).
 adb -s "$E2E_ANDROID_SERIAL" reverse tcp:8081 tcp:8081
 if [[ "${E2E_REUSE_INSTALLED_APP:-0}" != "1" ]]; then
   adb -s "$E2E_ANDROID_SERIAL" install -r "$E2E_APK"
@@ -60,8 +65,12 @@ set -e
 adb -s "$E2E_ANDROID_SERIAL" logcat -d >"$E2E_ARTIFACTS_DIR/android-logcat.txt" 2>&1 || true
 
 if [[ "${E2E_DIAGNOSTICS_TEST:-0}" == 1 ]]; then
-  require_avd "$E2E_ANDROID_SERIAL"
-  "$ROOT_DIR/e2e/check-local-diagnostics.sh" "$E2E_ANDROID_SERIAL" "$E2E_APP_ID" || status=1
+  if (( status == 0 )); then
+    require_avd "$E2E_ANDROID_SERIAL"
+    "$ROOT_DIR/e2e/check-local-diagnostics.sh" "$E2E_ANDROID_SERIAL" "$E2E_APP_ID" || status=1
+  else
+    log 'Skipping device-log verification: Maestro did not complete the logging workflow.'
+  fi
 fi
 adb -s "$E2E_ANDROID_SERIAL" shell dumpsys package "$E2E_APP_ID" >"$E2E_ARTIFACTS_DIR/app-package.txt" 2>&1 || true
 if (( status != 0 )); then

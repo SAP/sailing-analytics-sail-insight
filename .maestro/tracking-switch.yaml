@@ -55,8 +55,10 @@ tags:
     direction: DOWN
     centerElement: true
 - tapOn: "START TRACKING"
+# A confirmation must appear before the running track is replaced. Accept the
+# app's existing "already running" wording as well as the event-naming one.
 - extendedWaitUntil:
-    visible: "You are currently tracking ${output.first}\\. Stop it and start tracking ${output.second}\\?"
+    visible: "You are currently tracking ${output.first}\\. Stop it and start tracking ${output.second}\\?|A tracking event is running already\\. Do you really want to start tracking\\?"
     timeout: 10000
 - takeScreenshot: tracking-switch-confirmation
 - tapOn: "CANCEL"

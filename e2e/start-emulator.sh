@@ -6,9 +6,8 @@ require_run
 require_cmd adb
 slot="${1:-a}"
 [[ "$slot" == a || "$slot" == b ]] || die 'Unknown emulator slot.'
-E2E_EMULATOR_PID_FILE="$E2E_WORK_DIR/emulator-$slot.pid"
-E2E_ANDROID_SERIAL_FILE="$E2E_WORK_DIR/android-$slot.serial"
-[[ ! -e "$E2E_EMULATOR_PID_FILE" ]] || die 'AVD slot already used.'
+process="emulator-$slot"
+[[ ! -e "$E2E_WORK_DIR/process-$process" ]] || die 'AVD slot already used.'
 sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 [[ -n "$sdk_root" ]] || die "Set ANDROID_HOME or ANDROID_SDK_ROOT to the Android SDK directory."
 export ANDROID_HOME="$sdk_root" ANDROID_SDK_ROOT="$sdk_root"
@@ -34,11 +33,16 @@ if (( ${#packages[@]} > 0 )); then
   yes | sdkmanager --sdk_root="$sdk_root" --licenses >/dev/null 2>&1 || true
   sdkmanager --sdk_root="$sdk_root" "${packages[@]}" >/dev/null
 fi
-require_cmd avdmanager
-require_cmd emulator
+# Prefer tools from the configured SDK: PATH wrappers may set a shared AVD
+# home. Pass the configured adb executable back to the emulator explicitly.
+avdmanager_bin="$sdk_root/cmdline-tools/latest/bin/avdmanager"
+emulator_bin="$sdk_root/emulator/emulator"
+[[ -x "$avdmanager_bin" ]] || avdmanager_bin="$(command -v avdmanager)" || die 'Missing avdmanager.'
+[[ -x "$emulator_bin" ]] || die 'Missing emulator in the configured SDK.'
 mkdir -p "$ANDROID_AVD_HOME"
-[[ ! -e "$ANDROID_AVD_HOME/$avd.ini" ]] || die "AVD already exists."
-echo no | avdmanager create avd --name "$avd" --package "$image" --device pixel_6 >/dev/null
+[[ ! -e "$ANDROID_AVD_HOME/$avd.ini" ]] || die 'AVD already exists.'
+echo no | "$avdmanager_bin" create avd --name "$avd" --package "$image" --device pixel_6 >/dev/null
+[[ -f "$ANDROID_AVD_HOME/$avd.ini" ]] || die 'AVD manager did not create an AVD in the private run directory.'
 port="${E2E_EMULATOR_PORT:-5554}"
 [[ "$port" =~ ^[0-9]+$ ]] || die "Invalid E2E_EMULATOR_PORT."
 port=$((10#$port))
@@ -53,22 +57,24 @@ while printf '%s\n' "$devices" | awk -v serial="emulator-$port" '$1==serial {fou
 done
 export E2E_ANDROID_SERIAL="emulator-$port" ANDROID_SERIAL="emulator-$port"
 # Disable Vulkan: SwiftShader Vulkan can fail allocating color buffers on macOS.
-opts=(-memory 4096 -avd "$avd" -port "$port" -no-snapshot -no-boot-anim -no-audio -gpu "${E2E_EMULATOR_GPU:-swiftshader_indirect}" -feature -Vulkan -camera-back none -camera-front none)
+opts=(-adb-path "$(command -v adb)" -memory 4096 -avd "$avd" -port "$port" -no-snapshot -no-boot-anim -no-audio -gpu "${E2E_EMULATOR_GPU:-swiftshader_indirect}" -feature -Vulkan -camera-back none -camera-front none)
 [[ "${E2E_HEADLESS:-0}" != "1" ]] || opts+=(-no-window)
 # On failure/signals stop only the process this invocation started. A successful
 # standalone startup deliberately leaves it alive for run-on-device.sh.
-cleanup_failed_start() { local status=$?; if (( status != 0 )); then stop_owned_process "$E2E_EMULATOR_PID_FILE" "$avd"; fi; }
+cleanup_failed_start() { local status=$?; if (( status != 0 )); then stop_owned_process "$process"; fi; }
 trap cleanup_failed_start EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-nohup emulator "${opts[@]}" >"$E2E_ARTIFACTS_DIR/emulator-$slot.log" 2>&1 &
-pid=$!
-printf '%s\n' "$pid" >"$E2E_EMULATOR_PID_FILE"
-wait_android_device "${E2E_DEVICE_WAIT_SECONDS:-120}" "$pid" || die "Emulator exited or did not connect; see $E2E_ARTIFACTS_DIR/emulator-$slot.log."
-wait_android_boot "${E2E_BOOT_WAIT_SECONDS:-240}" "$pid" || die "Android emulator exited or did not finish booting; see $E2E_ARTIFACTS_DIR/emulator-$slot.log."
-printf '%s\n' "$E2E_ANDROID_SERIAL" >"$E2E_ANDROID_SERIAL_FILE"
-printf '%s %s\n' "$slot" "$pid" >"$E2E_WORK_DIR/$E2E_ANDROID_SERIAL.owner"
+# The console creates an auth token under HOME. Keep it private and writable
+# without touching the invoking user's emulator state.
+mkdir -p "$E2E_WORK_DIR/emulator-home"
+start_owned_process "$process" "$E2E_ARTIFACTS_DIR/emulator-$slot.log" env HOME="$E2E_WORK_DIR/emulator-home" "$emulator_bin" "${opts[@]}"
+wait_android_device "${E2E_DEVICE_WAIT_SECONDS:-120}" "$process" || die "Emulator exited or did not connect; see $E2E_ARTIFACTS_DIR/emulator-$slot.log."
+printf '%s\n' "$slot" >"$E2E_WORK_DIR/$E2E_ANDROID_SERIAL.owner"
 require_avd "$E2E_ANDROID_SERIAL"
+wait_android_boot "${E2E_BOOT_WAIT_SECONDS:-240}" "$process" || die "Android emulator exited or did not finish booting; see $E2E_ARTIFACTS_DIR/emulator-$slot.log."
+require_avd "$E2E_ANDROID_SERIAL"
+printf '%s\n' "$E2E_ANDROID_SERIAL" >"$E2E_WORK_DIR/android-$slot.serial"
 adb -s "$E2E_ANDROID_SERIAL" shell settings put global window_animation_scale 0 || true
 adb -s "$E2E_ANDROID_SERIAL" shell settings put global transition_animation_scale 0 || true
 adb -s "$E2E_ANDROID_SERIAL" shell settings put global animator_duration_scale 0 || true

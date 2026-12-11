@@ -20,7 +20,7 @@ NODE
 cd "$ROOT_DIR"
 # Invoke Corepack directly; never modify a developer's global Node installation.
 YARN_ENABLE_IMMUTABLE_INSTALLS=true corepack yarn install --immutable
-E2E_BACKEND_URL="$E2E_BACKEND_URL" node "$ROOT_DIR/e2e/verify-babel-e2e-url.cjs"
+E2E_BACKEND_URL="$E2E_APP_BACKEND_URL" node "$ROOT_DIR/e2e/verify-babel-e2e-url.cjs"
 : "${JAVA_HOME:?Set JAVA_HOME to JDK 17 or newer}"
 
 build_dir="$(mktemp -d "$E2E_WORK_DIR/app-build.XXXXXXXX")"

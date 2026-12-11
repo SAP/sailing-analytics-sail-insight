@@ -9,29 +9,9 @@ appId: ${APP_ID}
     visible:
       id: "e2e-latitude-degrees"
     timeout: 30000
-- tapOn:
-    id: "e2e-latitude-degrees"
-- eraseText
-- setClipboard: ${LAT_DEG}
-- pasteText
-- tapOn:
-    id: "e2e-latitude-minutes"
-- eraseText
-- setClipboard: ${LAT_MIN}
-- pasteText
-- tapOn:
-    id: "e2e-longitude-degrees"
-- eraseText
-- setClipboard: ${LON_DEG}
-- pasteText
-- tapOn:
-    id: "e2e-longitude-minutes"
-- eraseText
-- setClipboard: ${LON_MIN}
-- pasteText
-- tapOn:
-    id: "e2e-latitude-degrees"
-- hideKeyboard
+- runFlow:
+    file: enter-map-coordinate.yaml
+    env: { LAT_DEG: '${LAT_DEG}', LAT_MIN: '${LAT_MIN}', LON_DEG: '${LON_DEG}', LON_MIN: '${LON_MIN}', LAT_MIN_SHOWN: '${LAT_MIN_SHOWN}', LON_MIN_SHOWN: '${LON_MIN_SHOWN}' }
 - tapOn: "Save"
 - extendedWaitUntil:
     visible: ${SHOWN}

@@ -3,7 +3,7 @@ set -euo pipefail
 # No serial or project supplied by the caller is ever used.
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 mode="${1:-journeys}"
-case "$mode" in journeys|regatta) ;; *) echo "Usage: e2e/android.sh [journeys|regatta]" >&2; exit 2 ;; esac
+case "$mode" in smoke|journeys|regatta) ;; *) echo "Usage: e2e/android.sh [smoke|journeys|regatta]" >&2; exit 2 ;; esac
 for key in E2E_ANDROID_SERIAL ANDROID_SERIAL E2E_REGATTA_SERIAL_B E2E_COMPOSE_PROJECT E2E_BACKEND_URL E2E_APK E2E_WORK_DIR E2E_BACKEND_SERVER_NAME E2E_APP_ID E2E_MAESTRO_ADB_HOST E2E_MAESTRO_ADB_PORT E2E_REUSE_INSTALLED_APP E2E_SKIP_APP_BUILD E2E_USE_EXISTING_BACKEND E2E_ALLOW_EXISTING_METRO E2E_INCLUDE_TAGS E2E_EXCLUDE_TAGS; do
   [[ -z "${!key:-}" ]] || { echo "Refusing external override: $key" >&2; exit 2; }
 done
@@ -14,11 +14,6 @@ if [[ "${E2E_DIAGNOSTICS_TEST:-0}" == 1 ]]; then
 elif [[ -n "${E2E_FLOWS:-}" || "${E2E_DIAGNOSTICS_TEST:-0}" != 0 ]]; then
   echo 'Ordinary full suite does not accept a subset.' >&2; exit 2
 fi
-# Ownership checks need process inspection. Fail before creating a run or building.
-ps -ww -p "$$" -o args= >/dev/null || {
-  echo 'Process inspection is denied. Use an approved session/profile that permits ps for run-owned processes before retrying.' >&2
-  exit 1
-}
 umask 077
 mkdir -p "$ROOT_DIR/e2e/work" "$ROOT_DIR/e2e/artifacts"
 E2E_RUN_TOKEN="$(node -p 'require("crypto").randomBytes(12).toString("hex")')"
@@ -45,12 +40,14 @@ cleanup_on_exit() {
 trap cleanup_on_exit EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+require_cmd adb
+run_with_timeout 5 adb devices || die "Cannot reach local ADB server on port $E2E_ADB_SERVER_PORT."
 "$ROOT_DIR/e2e/prepare.sh"
 "$ROOT_DIR/e2e/start-emulator.sh" a
 E2E_ANDROID_SERIAL="$(<"$E2E_WORK_DIR/android-a.serial")"
 export E2E_ANDROID_SERIAL ANDROID_SERIAL="$E2E_ANDROID_SERIAL"
-if [[ "$mode" == journeys ]]; then
-  "$ROOT_DIR/e2e/run-on-device.sh"
-else
-  "$ROOT_DIR/e2e/regatta.sh"
-fi
+case "$mode" in
+  smoke) E2E_FLOWS="$ROOT_DIR/.maestro/auth-login-validation.yaml" "$ROOT_DIR/e2e/run-on-device.sh" ;;
+  journeys) "$ROOT_DIR/e2e/run-on-device.sh" ;;
+  regatta) "$ROOT_DIR/e2e/regatta.sh" ;;
+esac

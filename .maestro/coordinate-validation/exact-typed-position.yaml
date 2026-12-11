@@ -1,0 +1,33 @@
+# Edge case, opt-in: the editor keeps a typed position digit-exact through blur
+# and Save. On main the map's reported centre can read 0.001' (about 2 m)
+# lower (22.500 -> 22.499); the base suite accepts that. Delivered by a
+# separate product branch, like reject-latitude.yaml.
+appId: ${APP_ID}
+---
+- runFlow: ../subflows/open-unsaved-windward-map.yaml
+- runFlow:
+    file: ../subflows/replace-coordinate-field.yaml
+    env: { FIELD_ID: 'e2e-latitude-degrees', FIELD_VALUE: '54' }
+- runFlow:
+    file: ../subflows/replace-coordinate-field.yaml
+    env: { FIELD_ID: 'e2e-latitude-minutes', FIELD_VALUE: '22.500' }
+- runFlow:
+    file: ../subflows/replace-coordinate-field.yaml
+    env: { FIELD_ID: 'e2e-longitude-degrees', FIELD_VALUE: '10' }
+- runFlow:
+    file: ../subflows/replace-coordinate-field.yaml
+    env: { FIELD_ID: 'e2e-longitude-minutes', FIELD_VALUE: '12.000' }
+- tapOn:
+    id: 'e2e-latitude-degrees'
+- hideKeyboard
+- assertVisible:
+    id: 'e2e-latitude-minutes'
+    text: '^22[.]500$'
+- assertVisible:
+    id: 'e2e-longitude-minutes'
+    text: '^12[.]000$'
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "N 54° 22[.]500' / E 10° 12[.]000'"
+    timeout: 30000
+- takeScreenshot: exact-typed-position-saved

@@ -20,10 +20,13 @@ function makeApk(root, output, entries) {
 
 function fixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sail-e2e-shell-'))
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+  const cleanup = []
+  t.after(() => {
+    try { for (const fn of cleanup) fn() } finally { fs.rmSync(root, { recursive: true, force: true }) }
+  })
   const e2e = path.join(root, 'e2e'), bin = path.join(root, 'bin')
   fs.mkdirSync(e2e); fs.mkdirSync(bin)
-  for (const file of ['lib.sh', 'owner.sh', 'check-owner.sh', 'android.sh', 'cleanup.sh', 'start-emulator.sh', 'run-on-device.sh', 'backend.sh', 'regatta.sh', 'regatta.cjs', 'provision-backend.cjs', 'build-app.sh']) {
+  for (const file of ['lib.sh', 'owner.sh', 'owned-process.cjs', 'check-owner.sh', 'android.sh', 'cleanup.sh', 'start-emulator.sh', 'run-on-device.sh', 'backend.sh', 'regatta.sh', 'regatta.cjs', 'provision-backend.cjs', 'build-app.sh']) {
     fs.copyFileSync(path.join(__dirname, file), path.join(e2e, file))
     fs.chmodSync(path.join(e2e, file), 0o755)
   }
@@ -45,18 +48,22 @@ function fixture(t) {
   executable(path.join(buildTools, 'aapt'), `echo "aapt $*" >>"$CALLS"
 if [[ "$1" == list ]]; then exec unzip -Z1 "$2"; fi
 printf "package: name='%s' versionCode='1'\\n" "\${BAD_APK_ID:-org.sailyachtresearch.sailinsight}"`)
+  mock('ps', 'echo ps >>"$CALLS"; echo "Operation not permitted" >&2; exit 1')
   mock('adb', `printf 'adb serial=%s %s\\n' "\${ANDROID_SERIAL:-}" "$*" >>"$CALLS"
 if [[ "\${1:-}" == devices ]]; then printf 'List of devices attached\\n'; cat "$DEVICES"; exit; fi
 serial="\${ANDROID_SERIAL:-}"; if [[ "\${1:-}" == -s ]]; then serial="$2"; shift 2; fi
 case "\${1:-}" in
-emu) echo "\${FAKE_AVD_NAME:-wrong}"; echo OK ;;
 get-state) awk -v serial="$serial" '$1==serial && $2=="device" {print "device";found=1} END {exit !found}' "$DEVICES" ;;
 shell)
   if [[ "\${2:-}" == pm && "\${3:-}" == path ]]; then
     [[ "\${NO_INSTALLED_APP:-0}" == 0 ]] && echo "package:/data/app/base.apk"
     exit
   fi
-  case "\${3:-}" in sys.boot_completed) echo 1 ;; ro.product.cpu.abi) echo x86_64 ;; ro.build.version.sdk) echo 36 ;; esac ;;
+  case "\${3:-}" in
+    ro.boot.qemu.avd_name)
+      if [[ -f "$DEVICES.avd" ]]; then read -r default_name <"$DEVICES.avd"; else default_name=wrong; fi
+      echo "\${FAKE_AVD_NAME:-$default_name}" ;;
+    sys.boot_completed) echo 1 ;; ro.product.cpu.abi) echo x86_64 ;; ro.build.version.sdk) echo 36 ;; esac ;;
 esac`)
   mock('docker', `printf 'docker %s context=%s host=%s\\n' "$*" "\${DOCKER_CONTEXT:-}" "\${DOCKER_HOST:-}" >>"$CALLS"
 case "$*" in *" port sailing-analytics 8888") echo 127.0.0.1:8888 ;; *" ps -q sailing-analytics") printf '%s\\n' "\${FAKE_CONTAINER:-0123456789ab}" ;; *"context show"*) echo default ;; *"context inspect"*) echo "\${CONTEXT_ENDPOINT:-unix:///var/run/docker.sock}" ;; esac`)
@@ -64,16 +71,16 @@ case "$*" in *" port sailing-analytics 8888") echo 127.0.0.1:8888 ;; *" ps -q sa
   mock('maestro', 'printf "maestro %s\\n" "$*" >>"$CALLS"; exit "${MAESTRO_STATUS:-0}"')
   for (const name of ['install-maestro.sh', 'start-metro.sh', 'prepare.sh']) script(name, `printf '${name} %s\\n' "$*" >>"$CALLS"`)
   const run = (body, extra = {}) => spawnSync('bash', ['-c', body], { cwd: root, env: { ...env, ...extra }, encoding: 'utf8', timeout: 8000 })
-  return { root, e2e, env, run, mock, script, source: `source '${e2e}/lib.sh'`,
+  return { root, e2e, env, run, mock, script, executable, cleanup, source: `source '${e2e}/lib.sh'`,
     calls: () => fs.existsSync(env.CALLS) ? fs.readFileSync(env.CALLS, 'utf8') : '',
     devices: value => fs.writeFileSync(env.DEVICES, value) }
 }
 const ok = result => assert.equal(result.status, 0, result.stderr || result.stdout || String(result.error))
 
 for (const [url, port] of [['http://127.0.0.1:8888', '8888'], ['http://localhost:9999/', '9999'], ['http://localhost', '80']]) {
-  test(`backend URL exports reverse port: ${url}`, t => {
-    const f = fixture(t), result = f.run(`${f.source}; printf '%s' "$E2E_BACKEND_PORT"`, { E2E_BACKEND_URL: url })
-    ok(result); assert.equal(result.stdout, port)
+  test(`backend URL exports host port and app alias: ${url}`, t => {
+    const f = fixture(t), result = f.run(`${f.source}; printf '%s %s' "$E2E_BACKEND_PORT" "$E2E_APP_BACKEND_URL"`, { E2E_BACKEND_URL: url })
+    ok(result); assert.equal(result.stdout, `${port} http://10.0.2.2:${port}`)
   })
 }
 for (const url of ['https://localhost:8888', 'http://10.0.2.2:8888', 'http://example.com', 'http://localhost.evil', 'http://user:pass@localhost', 'http://localhost/api', 'http://localhost?x=1', 'http://localhost#x', 'http://localhost:0', 'http://localhost:65536']) {
@@ -105,9 +112,11 @@ function runReceipt(f) {
 }
 async function ownerFixture(t) {
   const f = fixture(t), env = runReceipt(f), serial = 'emulator-5556', name = 'sail-' + token + '-a'
-  const child = spawn(process.execPath, ['-e', 'console.log("ready"); setInterval(()=>{},1000)', name], { stdio: ['ignore', 'pipe', 'ignore'] })
-  t.after(() => child.kill('SIGKILL')); await once(child.stdout, 'data')
-  fs.writeFileSync(path.join(f.env.E2E_WORK_DIR, serial + '.owner'), 'a ' + child.pid + '\n')
+  const dir = path.join(f.env.E2E_WORK_DIR, 'avd')
+  fs.mkdirSync(dir); fs.writeFileSync(path.join(dir, name + '.ini'), '')
+  fs.writeFileSync(path.join(f.env.E2E_WORK_DIR, serial + '.owner'), 'a\n')
+  f.cleanup.push(() => ok(f.run(`${f.source}; stop_owned_process emulator-a`, env)))
+  ok(f.run(`${f.source}; start_owned_process emulator-a "$E2E_ARTIFACTS_DIR/emulator.log" node -e 'setInterval(()=>{},1000)'`, env))
   const apk = path.join(f.env.E2E_WORK_DIR, 'sail-insight-e2e.apk'); makeApk(f.root, apk, ['lib/x86_64/libreactnative.so'])
   f.devices(serial + '\tdevice\nusb\tdevice\n')
   Object.assign(env, { E2E_ANDROID_SERIAL: serial, E2E_ANDROID_ABI: 'x86_64', FAKE_AVD_NAME: name })
@@ -118,16 +127,30 @@ for (const extra of [{ E2E_ANDROID_SERIAL: 'usb' }, { E2E_ANDROID_SERIAL: 'emula
   test('refuses foreign target before device mutation: ' + JSON.stringify(extra), async t => {
     const { f, env } = await ownerFixture(t)
     assert.notEqual(f.run('e2e/run-on-device.sh', { ...env, ...extra }).status, 0)
-    assert.doesNotMatch(f.calls(), /reverse tcp:| install | uninstall |logcat -c|maestro .*test /)
+    assert.doesNotMatch(f.calls(), /reverse tcp:| install | uninstall |logcat -c|disable-user|maestro .*test /)
   })
 }
 test('uses only the run-owned emulator on a multi-device host; propagates Maestro status', async t => {
   const { f, env } = await ownerFixture(t)
   ok(f.run('e2e/run-on-device.sh', env))
   assert.match(f.calls(), /maestro --device emulator-5556 test /)
-  assert.match(f.calls(), /-s emulator-5556 reverse tcp:8888 tcp:8888/)
+  assert.match(f.calls(), /-s emulator-5556 shell pm disable-user --user 0 com\.android\.vending[\s\S]*-s emulator-5556 install -r/)
+  assert.match(f.calls(), /-s emulator-5556 reverse tcp:8081 tcp:8081/)
+  // The backend is not tunnelled: airplane mode must cut it like real networking.
+  assert.doesNotMatch(f.calls(), /reverse tcp:8888/)
   assert.doesNotMatch(f.calls(), /uninstall|logcat -c|sail-insight-logs/)
   assert.equal(f.run('e2e/run-on-device.sh', { ...env, MAESTRO_STATUS: '7' }).status, 7)
+})
+test('diagnostics checks the device log only after the logging workflow completes', async t => {
+  const { f, env } = await ownerFixture(t)
+  f.script('check-local-diagnostics.sh', 'echo "check-log $*" >>"$CALLS"; exit 1')
+  const diagnostics = { ...env, E2E_DIAGNOSTICS_TEST: '1' }
+  const failedFlow = f.run('e2e/run-on-device.sh', { ...diagnostics, MAESTRO_STATUS: '7' })
+  assert.equal(failedFlow.status, 7)
+  assert.match(failedFlow.stdout, /Skipping device-log verification/)
+  assert.doesNotMatch(f.calls(), /^check-log /m)
+  assert.equal(f.run('e2e/run-on-device.sh', diagnostics).status, 1)
+  assert.match(f.calls(), /^check-log emulator-5556 org\.sailyachtresearch\.sailinsight$/m)
 })
 test('unowned backend is never started, granted a role, or torn down', t => {
   const f = fixture(t)
@@ -161,7 +184,9 @@ test('regatta keeps the first emulator port override out of the second launch', 
 test('no inherited cleanup receipt can terminate an unrelated live PID', async t => {
   const { f, env } = await ownerFixture(t)
   fs.writeFileSync(path.join(f.env.E2E_WORK_DIR, 'metro.pid'), String(process.pid))
-  ok(f.run('e2e/cleanup.sh', env)); assert.doesNotMatch(f.calls(), /emu kill| down/)
+  fs.writeFileSync(path.join(f.env.E2E_WORK_DIR, 'emulator-b.pid'), String(process.pid))
+  ok(f.run('e2e/cleanup.sh', env)); assert.doesNotMatch(f.calls(), /emu kill| down|^ps$/m)
+  assert.ok(fs.existsSync(path.join(f.env.E2E_WORK_DIR, 'process-emulator-a', 'exited')))
 })
 for (const [signal, status] of [['SIGTERM', 143], ['SIGINT', 130]]) test('wrapper cleans up on ' + signal, async t => {
   const f = fixture(t), ready = path.join(f.root, 'ready')
@@ -280,8 +305,21 @@ for (const extra of [{ ADB_SERVER_SOCKET: 'tcp:elsewhere:27247' }, { ANDROID_ADB
     assert.doesNotMatch(f.calls(), /reverse tcp:| install |maestro .*test /)
   })
 }
+function maestroKey(dir) {
+  fs.mkdirSync(path.join(dir, '.android'), { recursive: true })
+  fs.writeFileSync(path.join(dir, '.android/adbkey'), 'fixture key')
+  return dir
+}
+test('custom ADB server without a Maestro ADB key fails before Maestro instead of waiting for authorization', async t => {
+  const { f, env } = await ownerFixture(t)
+  const result = f.run('e2e/run-on-device.sh', { ...env, E2E_ADB_SERVER_PORT: '27247' })
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /needs .*adbkey/)
+  assert.doesNotMatch(f.calls(), /maestro .*test /)
+})
 test('custom ADB server uses the owned emulator direct endpoint for Maestro', async t => {
   const { f, env } = await ownerFixture(t)
+  maestroKey(path.join(f.env.E2E_WORK_DIR, 'maestro-home'))
   // Log the environment seen by the real shell entry point, not just its args.
   const adb = fs.readFileSync(path.join(f.root, 'bin/adb'), 'utf8')
   fs.writeFileSync(path.join(f.root, 'bin/adb'), adb.replace('set -eu', 'set -eu\necho "server=$ANDROID_ADB_SERVER_PORT" >>"$CALLS"'))
@@ -305,13 +343,55 @@ test('regatta second launch inherits the selected ADB server, not first console 
   assert.equal(result.status, 73)
   assert.match(f.calls(), /^slot=b server=27247 console=$/m)
 })
-test('process inspection denial fails before building or creating run files', t => {
-  const f = fixture(t)
-  f.mock('ps', 'echo "Operation not permitted" >&2; exit 1')
-  const env = { ...f.env }; delete env.E2E_WORK_DIR
-  const result = spawnSync('bash', ['e2e/android.sh'], { cwd: f.root, env, encoding: 'utf8', timeout: 8000 })
+test('smoke with ps denied launches, verifies, installs on and cleans up only its own AVD', t => {
+  const f = fixture(t), sdk = f.env.ANDROID_HOME
+  for (const file of ['platform-tools/adb', 'platforms/android-36/android.jar', 'system-images/android-36/google_apis/x86_64/package.xml']) {
+    const target = path.join(sdk, file)
+    fs.mkdirSync(path.dirname(target), { recursive: true }); fs.writeFileSync(target, '')
+  }
+  fs.mkdirSync(path.join(sdk, 'emulator'))
+  f.mock('avdmanager', '[[ "$3" == --name ]]; touch "$ANDROID_AVD_HOME/$4.ini"')
+  f.executable(path.join(sdk, 'emulator/emulator'), `
+while [[ "$1" != -avd ]]; do shift; done
+printf '%s\\n' "$2" >"$DEVICES.avd"
+printf 'emulator-%s\\tdevice\\n' "$4" >>"$DEVICES"
+trap 'echo owned-emulator-stopped >>"$CALLS"; exit 0' TERM
+while true; do sleep 0.1; done`)
+  const apk = path.join(f.root, 'fixture.apk'); makeApk(f.root, apk, ['lib/x86_64/libreactnative.so'])
+  f.script('prepare.sh', `cp '${apk}' "$E2E_WORK_DIR/sail-insight-e2e.apk"
+  echo 0123456789ab >"$E2E_WORK_DIR/backend.owner"
+  echo unix:///var/run/docker.sock >"$E2E_WORK_DIR/docker.endpoint"`)
+  f.devices('emulator-5554\toffline\nusb\tdevice\n')
+  const env = { ...f.env, E2E_ANDROID_ABI: 'x86_64', E2E_ADB_SERVER_PORT: '27247',
+    E2E_MAESTRO_HOME: maestroKey(fs.mkdtempSync(path.join(f.root, 'maestro-home-'))) }; delete env.E2E_WORK_DIR
+  ok(spawnSync('bash', ['e2e/android.sh', 'smoke'], { cwd: f.root, env, encoding: 'utf8', timeout: 12000 }))
+  assert.match(f.calls(), /-s emulator-5556 shell getprop ro\.boot\.qemu\.avd_name[\s\S]*-s emulator-5556 install -r/)
+  assert.match(f.calls(), /maestro --platform android --host 127.0.0.1 --port 5557 test .*auth-login-validation.yaml/)
+  assert.match(f.calls(), /^owned-emulator-stopped$/m)
+  assert.doesNotMatch(f.calls(), /^ps$|emu kill|-s (emulator-5554|usb) /m)
+})
+
+test('a stale receipt and matching AVD name cannot authorize install', async t => {
+  const { f, env } = await ownerFixture(t)
+  ok(f.run(`${f.source}; stop_owned_process emulator-a`, env))
+  const result = f.run('e2e/run-on-device.sh', env)
   assert.notEqual(result.status, 0)
-  assert.match(result.stderr, /Process inspection is denied/)
-  assert.equal(f.calls(), '')
-  assert.equal(fs.existsSync(path.join(f.root, 'e2e/work')), false)
+  assert.match(result.stderr, /no live child/)
+  assert.doesNotMatch(f.calls(), /reverse tcp:| install |maestro .*test /)
+})
+
+test('E2E Metro keeps its transform cache inside the run directory', () => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'sail-e2e-metro-'))
+  try {
+    // FileStore keeps its root private: write one entry and look where it lands.
+    const script = `const c = require(${JSON.stringify(path.join(__dirname, 'metro-e2e.config.cjs'))});
+      if (c.cacheStores.length !== 1) process.exit(3);
+      c.cacheStores[0].set(Buffer.from('e2ecache', 'hex'), {probe: 1}).then(() => process.exit(0))`
+    execFileSync('node', ['-e', script], { env: { ...process.env, E2E_WORK_DIR: work } })
+    const written = fs.readdirSync(path.join(work, 'metro-cache'), { recursive: true })
+    assert.ok(written.some(f => fs.statSync(path.join(work, 'metro-cache', f)).isFile()), 'no cache entry in run directory')
+    const missing = spawnSync('node', ['-e', script], { env: { ...process.env, E2E_WORK_DIR: '' }, encoding: 'utf8' })
+    assert.notEqual(missing.status, 0)
+    assert.match(fs.readFileSync(path.join(__dirname, 'start-metro.sh'), 'utf8'), /--config "\$ROOT_DIR\/e2e\/metro-e2e\.config\.cjs"/)
+  } finally { fs.rmSync(work, { recursive: true, force: true }) }
 })

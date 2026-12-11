@@ -1,0 +1,23 @@
+# From a joined Event Overview, start competitor tracking and return to it.
+# Numeric GPS accuracy is set by the same app update as latitude/longitude.
+appId: ${APP_ID}
+---
+- scrollUntilVisible:
+    element: "START TRACKING"
+    direction: DOWN
+    centerElement: true
+- tapOn: "START TRACKING"
+- runFlow: tracking-started.yaml
+- extendedWaitUntil:
+    visible: '(?i)GPS accuracy,\s*[0-9]+(?:\.[0-9]+)?\s*M'
+    timeout: 30000
+- tapOn:
+    text: "Events"
+- runFlow:
+    when:
+      visible: "CREATE A NEW EVENT"
+    commands:
+      - tapOn: ${EVENT_NAME}
+- scrollUntilVisible:
+    element: "DEFINE RACES"
+    direction: UP

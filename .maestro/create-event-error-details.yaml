@@ -30,6 +30,12 @@ tags:
     direction: DOWN
 - tapOn:
     text: "CREATE"
+# The API error is rendered below the button, outside the initial viewport.
+- scrollUntilVisible:
+    element:
+      text: ".*already exists.*"
+    direction: DOWN
+    timeout: 30000
 - extendedWaitUntil:
     visible: ".*already exists.*"
     timeout: 30000

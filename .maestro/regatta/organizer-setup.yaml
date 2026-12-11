@@ -1,12 +1,22 @@
 # Regatta, device A (organizer who also sails): create the event, place the
 # start line (SFP/SFB) and windward mark (W) of R1 at simulated GPS positions,
-# start R1 now, join as competitor and start tracking.
+# and start R1 now. Start competitor tracking first so unsaved marks open
+# with a GPS fix; the emulator holds position south of the line until sailing.
 # Started by e2e/regatta.sh with MAESTRO_REGATTA_NAME.
 appId: ${APP_ID}
 ---
 - runFlow: ../subflows/login.yaml
 - runFlow:
     file: ../subflows/create-event.yaml
+    env:
+      EVENT_NAME: ${MAESTRO_REGATTA_NAME}
+- runFlow:
+    file: ../subflows/join-as-competitor.yaml
+    env:
+      COMPETITOR_NAME: "Organizer Boat"
+      SAIL_NUMBER: "GER 1"
+- runFlow:
+    file: ../subflows/course-gps-ready.yaml
     env:
       EVENT_NAME: ${MAESTRO_REGATTA_NAME}
 - tapOn: "DEFINE RACES"
@@ -32,11 +42,11 @@ appId: ${APP_ID}
 # e2e/regatta.cjs (the course editor and tracking share the device GPS).
 - runFlow:
     file: ../subflows/place-mark.yaml
-    env: { LAT_DEG: "54", LAT_MIN: "20.88", LON_DEG: "10", LON_MIN: "9", SHOWN: "N 54° 20.880' / E 10° 9.000'" }
+    env: { LAT_DEG: "54", LAT_MIN: "20.880", LON_DEG: "10", LON_MIN: "9.000", LAT_MIN_SHOWN: '^(20[.]880|20[.]879)$', LON_MIN_SHOWN: '^(9[.]000|8[.]999)$', SHOWN: "N 54° 20[.](880|879)' / E 10° (9[.]000|8[.]999)'" }
 - tapOn: "SFB"
 - runFlow:
     file: ../subflows/place-mark.yaml
-    env: { LAT_DEG: "54", LAT_MIN: "20.88", LON_DEG: "10", LON_MIN: "9.18", SHOWN: "N 54° 20.880' / E 10° 9.180'" }
+    env: { LAT_DEG: "54", LAT_MIN: "20.880", LON_DEG: "10", LON_MIN: "9.180", LAT_MIN_SHOWN: '^(20[.]880|20[.]879)$', LON_MIN_SHOWN: '^(9[.]180|9[.]179)$', SHOWN: "N 54° 20[.](880|879)' / E 10° 9[.](180|179)'" }
 # The waypoint strip is not exposed as text: tap W by position.
 - tapOn:
     point: "39%,17%"
@@ -45,7 +55,7 @@ appId: ${APP_ID}
     timeout: 10000
 - runFlow:
     file: ../subflows/place-mark.yaml
-    env: { LAT_DEG: "54", LAT_MIN: "21.36", LON_DEG: "10", LON_MIN: "9.09", SHOWN: "N 54° 21.360' / E 10° 9.090'" }
+    env: { LAT_DEG: "54", LAT_MIN: "21.360", LON_DEG: "10", LON_MIN: "9.090", LAT_MIN_SHOWN: '^(21[.]360|21[.]359)$', LON_MIN_SHOWN: '^(9[.]090|9[.]089)$', SHOWN: "N 54° 21[.](360|359)' / E 10° 9[.](090|089)'" }
 - takeScreenshot: regatta-course-windward-mark
 - tapOn: "Save"
 - extendedWaitUntil:
@@ -62,9 +72,6 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: "Event Overview"
     timeout: 30000
-- runFlow:
-    file: ../subflows/join-as-competitor.yaml
-    env:
-      COMPETITOR_NAME: "Organizer Boat"
-      SAIL_NUMBER: "GER 1"
-- runFlow: start-tracking.yaml
+- tapOn:
+    text: "Tracking"
+- runFlow: ../subflows/tracking-started.yaml

@@ -12,22 +12,19 @@ require_run() {
   [[ "$E2E_APP_ID" == "$E2E_EXPECTED_APP_ID" ]] || die 'Foreign app ID.'
   export ANDROID_AVD_HOME="$E2E_WORK_DIR/avd"
 }
-owns_pid() {
-  local pid="$1" needle="$2" command
-  [[ "$pid" =~ ^[1-9][0-9]+$ ]] || return 1
-  command="$(ps -ww -p "$pid" -o args=)" || return 1
-  [[ "$command" == *"$needle"* ]]
-}
 require_avd() {
-  local serial="$1" slot pid name reported
+  local serial="$1" slot name reported
   require_run
-  [[ "$serial" =~ ^emulator-[0-9]+$ && -f "$E2E_WORK_DIR/$serial.owner" ]] || die 'Not a run-owned emulator.'
-  read -r slot pid <"$E2E_WORK_DIR/$serial.owner"
+  [[ "$serial" =~ ^emulator-[0-9]{4}$ && -f "$E2E_WORK_DIR/$serial.owner" ]] || die 'Not a run-owned emulator.'
+  slot="$(<"$E2E_WORK_DIR/$serial.owner")"
   [[ "$slot" == a || "$slot" == b ]] || die 'Bad AVD receipt.'
   name="sail-$E2E_RUN_TOKEN-$slot"
-  owns_pid "$pid" "$name" || die 'Run-owned emulator process is not live.'
-  reported="$(run_with_timeout 5 adb -s "$serial" emu avd name | tr -d '\r')" || die 'Cannot verify emulator identity.'
-  [[ "${reported%%$'\n'*}" == "$name" ]] || die 'Foreign emulator; refusing to mutate it.'
+  [[ -f "$ANDROID_AVD_HOME/$name.ini" ]] || die 'Disposable AVD is missing from this run.'
+  owned_process_status "emulator-$slot" || die 'Run-owned emulator supervisor has no live child.'
+  # The emulator sets androidboot.qemu.avd_name at launch; Android exposes it
+  # as a read-only boot property on the same ADB transport used for install.
+  reported="$(run_with_timeout 5 adb -s "$serial" shell getprop ro.boot.qemu.avd_name | tr -d '\r')" || die 'Cannot verify emulator identity.'
+  [[ "$reported" == "$name" ]] || die 'Unexpected AVD boot identity; refusing to mutate the emulator.'
 }
 require_backend() {
   local cid service

@@ -1,0 +1,48 @@
+# Fresh organizer event; obtain a GPS fix through tracking, not a saved mark.
+appId: ${APP_ID}
+---
+- evalScript: ${output.eventName = 'Edit course ' + E2E_USERNAME + ' ' + Date.now()}
+- runFlow: login.yaml
+- runFlow:
+    file: create-event.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+- setLocation:
+    latitude: 52.52
+    longitude: 13.405
+- runFlow:
+    file: join-as-competitor.yaml
+    env:
+      COMPETITOR_NAME: "Course Editor Sailor"
+      SAIL_NUMBER: "GER 4711"
+- runFlow:
+    file: course-gps-ready.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+- tapOn: "DEFINE RACES"
+- extendedWaitUntil:
+    visible: "R1"
+    timeout: 30000
+- tapOn:
+    text: "Define Course"
+    index: 0
+- extendedWaitUntil:
+    visible: "Race Course"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Turn on"
+    commands:
+      - tapOn: "Turn on"
+# Windward mark (the strip is not exposed as text).
+- tapOn:
+    point: "39%,17%"
+- extendedWaitUntil:
+    visible: ".*Windward.*"
+    timeout: 10000
+- tapOn: "Location"
+- tapOn: "Define Position On Map"
+- extendedWaitUntil:
+    visible:
+      id: "e2e-latitude-degrees"
+    timeout: 30000

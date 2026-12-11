@@ -41,7 +41,14 @@ tags:
 - takeScreenshot: my-boats-added
 
 # Edit the name without saving, then delete: the boat must really be gone.
-- tapOn: ${output.boat}
+# Open the row by its sail number: the floating NEW BOAT button covers the
+# centre of the name text at the end of the list, as it would for a finger.
+- tapOn: "GER 123"
+- extendedWaitUntil:
+    visible:
+      id: "e2e-boat-competitor-name"
+      text: ${output.boat}
+    timeout: 10000
 - tapOn:
     id: "e2e-boat-competitor-name"
 - inputText: " renamed"

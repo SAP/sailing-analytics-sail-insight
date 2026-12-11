@@ -20,9 +20,6 @@ E2E_MAESTRO_VERSION="${E2E_MAESTRO_VERSION:-2.10.0}"
 export E2E_ADB_SERVER_PORT="${E2E_ADB_SERVER_PORT:-${ANDROID_ADB_SERVER_PORT:-5037}}"
 export ANDROID_ADB_SERVER_PORT="$E2E_ADB_SERVER_PORT"
 E2E_APK="$E2E_WORK_DIR/sail-insight-e2e.apk"
-E2E_METRO_PID_FILE="$E2E_WORK_DIR/metro.pid"
-E2E_EMULATOR_PID_FILE="$E2E_WORK_DIR/emulator.pid"
-E2E_ANDROID_SERIAL_FILE="$E2E_WORK_DIR/android.serial"
 E2E_BACKEND_OWNER_FILE="$E2E_WORK_DIR/backend.owner"
 # Maestro state stays project-local by default. A custom home can provide
 # existing .android/adbkey credentials for a direct device connection.
@@ -40,7 +37,7 @@ E2E_ADB_SERVER_PORT="$((10#$E2E_ADB_SERVER_PORT))"
 (( E2E_ADB_SERVER_PORT >= 1 && E2E_ADB_SERVER_PORT <= 65535 )) || die "Invalid E2E_ADB_SERVER_PORT."
 export ANDROID_ADB_SERVER_PORT="$E2E_ADB_SERVER_PORT"
 
-# The app uses the same host URL through adb reverse. Reject paths, remote
+# Host-side backend URL. Reject paths, remote
 # hosts, credentials, query strings, and TLS rather than silently misrouting it.
 if [[ "$E2E_BACKEND_URL" =~ ^http://(127\.0\.0\.1|localhost)(:([0-9]{1,5}))?/?$ ]]; then
   E2E_BACKEND_PORT="${BASH_REMATCH[3]:-80}"
@@ -50,7 +47,11 @@ if [[ "$E2E_BACKEND_URL" =~ ^http://(127\.0\.0\.1|localhost)(:([0-9]{1,5}))?/?$ 
 else
   die "E2E_BACKEND_URL must be a root http://127.0.0.1[:port] or http://localhost[:port] URL."
 fi
-export E2E_BACKEND_URL E2E_BACKEND_PORT E2E_BACKEND_IMAGE E2E_COMPOSE_PROJECT E2E_BACKEND_SERVER_NAME
+# The app reaches the same host port through the emulator's host alias rather
+# than adb reverse: a device-loopback tunnel would survive airplane mode, so
+# offline journeys could never observe a real network failure.
+E2E_APP_BACKEND_URL="http://10.0.2.2:$E2E_BACKEND_PORT"
+export E2E_BACKEND_URL E2E_BACKEND_PORT E2E_APP_BACKEND_URL E2E_BACKEND_IMAGE E2E_COMPOSE_PROJECT E2E_BACKEND_SERVER_NAME
 export E2E_ANDROID_API E2E_ANDROID_ABI E2E_ANDROID_TARGET E2E_MAESTRO_VERSION
 mkdir -p "$E2E_WORK_DIR" "$E2E_ARTIFACTS_DIR"
 
@@ -112,14 +113,11 @@ has_android_device() {
 }
 
 wait_android_device() {
-  local timeout="${1:-120}" pid="${2:-}" deadline remaining probe
+  local timeout="${1:-120}" process="${2:-}" deadline remaining probe
   [[ -n "${E2E_ANDROID_SERIAL:-}" ]] || die "No Android device selected."
   deadline=$((SECONDS + timeout))
   while (( SECONDS < deadline )); do
-    if [[ -n "$pid" ]] && ! kill -0 "$pid" 2>/dev/null; then
-      log "Emulator process exited before the device was ready." >&2
-      return 1
-    fi
+    [[ -z "$process" || ! -f "$E2E_WORK_DIR/process-$process/exited" ]] || return 1
     remaining=$((deadline - SECONDS)); probe="$remaining"
     (( probe <= 5 )) || probe=5
     if [[ "$(run_with_timeout "$probe" adb -s "$E2E_ANDROID_SERIAL" get-state 2>/dev/null)" == "device" ]]; then return 0; fi
@@ -130,10 +128,10 @@ wait_android_device() {
 }
 
 wait_android_boot() {
-  local timeout="${1:-240}" pid="${2:-}" deadline remaining probe
+  local timeout="${1:-240}" process="${2:-}" deadline remaining probe
   deadline=$((SECONDS + timeout))
   while (( SECONDS < deadline )); do
-    [[ -z "$pid" ]] || kill -0 "$pid" 2>/dev/null || return 1
+    [[ -z "$process" || ! -f "$E2E_WORK_DIR/process-$process/exited" ]] || return 1
     remaining=$((deadline - SECONDS)); probe="$remaining"
     (( probe <= 5 )) || probe=5
     if [[ "$(run_with_timeout "$probe" adb -s "$E2E_ANDROID_SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]]; then return 0; fi
@@ -143,16 +141,33 @@ wait_android_boot() {
   return 1
 }
 
-# PID files are written only for processes started by these scripts. Reused
-# services never get a PID file. Use one invocation per work directory.
+owned_process_status() {
+  node "$ROOT_DIR/e2e/owned-process.cjs" status "$E2E_WORK_DIR/process-$1" 2>/dev/null
+}
+
+start_owned_process() {
+  local name="$1" logfile="$2" dir="$E2E_WORK_DIR/process-$1"
+  shift 2
+  mkdir -m 700 "$dir" || die "Process slot already used: $name."
+  nohup node "$ROOT_DIR/e2e/owned-process.cjs" serve "$dir" "$@" </dev/null >"$logfile" 2>&1 &
+  for _ in {1..50}; do
+    owned_process_status "$name" && return 0
+    [[ ! -f "$dir/exited" ]] || break
+    sleep 0.1
+  done
+  die "Could not start owned $name; see $logfile."
+}
+
 stop_owned_process() {
-  local file="$1" needle="$2" pid
-  [[ -f "$file" ]] || return 0
-  pid="$(<"$file")"
-  owns_pid "$pid" "$needle" || return 0
-  kill -TERM "$pid" 2>/dev/null || true
-  for _ in {1..50}; do owns_pid "$pid" "$needle" || return 0; sleep 0.1; done
-  owns_pid "$pid" "$needle" && kill -KILL "$pid" 2>/dev/null || true
+  local name="$1" dir="$E2E_WORK_DIR/process-$1"
+  [[ -d "$dir" && ! -f "$dir/exited" ]] || return 0
+  node "$ROOT_DIR/e2e/owned-process.cjs" stop "$dir" 2>/dev/null || [[ -f "$dir/exited" ]] || {
+    log "Cannot contact $name supervisor; no process was signaled by cleanup." >&2
+    return 1
+  }
+  for _ in {1..60}; do [[ ! -f "$dir/exited" ]] || return 0; sleep 0.1; done
+  log "Owned $name did not stop." >&2
+  return 1
 }
 
 maestro_device_args() {
@@ -167,6 +182,10 @@ maestro_device_args() {
     # Direct Dadb connections have a TCP identity, not emulator-N. Do not pass
     # the server serial to --device; platform filtering excludes unrelated iOS.
     MAESTRO_DEVICE_ARGS=(--platform android --host 127.0.0.1 --port "$((console_port + 1))")
+    # Without the ADB server's key, adbd shows an authorization prompt and the
+    # direct Maestro session waits forever. Fail before Maestro starts.
+    [[ -s "$E2E_MAESTRO_HOME/.android/adbkey" ]] ||
+      die "Direct Maestro connection needs \$E2E_MAESTRO_HOME/.android/adbkey for ADB server port $E2E_ADB_SERVER_PORT (see e2e/README.md)."
   fi
 }
 

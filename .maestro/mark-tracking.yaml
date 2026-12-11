@@ -76,6 +76,16 @@ tags:
       visible: "OK"
     commands:
       - tapOn: "OK"
+# On a fresh AVD the location-accuracy prompt can first appear here, not
+# when the course screen opens. Wait for either outcome before checking it.
+- extendedWaitUntil:
+    visible: "(?i)stop tracking|Turn on"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Turn on"
+    commands:
+      - tapOn: "Turn on"
 - extendedWaitUntil:
     visible: "(?i)stop tracking"
     timeout: 30000

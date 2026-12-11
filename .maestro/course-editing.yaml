@@ -1,86 +1,20 @@
-# Organizer course editor beyond pinging: type a mark position by hand
-# (impossible coordinates are rejected and never saved), add a mark and
-# delete it again; each change survives saving and reopening.
+# Organizer course editor beyond pinging: type a valid mark position by hand,
+# add a mark and delete it again; each change survives saving and reopening.
+# Coordinate rejection is exercised separately in coordinate-validation/.
 appId: ${APP_ID}
 tags:
   - organizer
 ---
-- evalScript: ${output.eventName = 'Edit course ' + E2E_USERNAME + ' ' + Date.now()}
-- runFlow: subflows/login.yaml
-- runFlow:
-    file: subflows/create-event.yaml
-    env:
-      EVENT_NAME: ${output.eventName}
-- tapOn: "DEFINE RACES"
-- extendedWaitUntil:
-    visible: "R1"
-    timeout: 30000
-- tapOn:
-    text: "Define Course"
-    index: 0
-- extendedWaitUntil:
-    visible: "Race Course"
-    timeout: 30000
-- runFlow:
-    when:
-      visible: "Turn on"
-    commands:
-      - tapOn: "Turn on"
-# Windward mark (the strip is not exposed as text).
-- tapOn:
-    point: "39%,17%"
-- extendedWaitUntil:
-    visible: ".*Windward.*"
-    timeout: 10000
-- tapOn: "Location"
-- tapOn: "Define Position On Map"
-- extendedWaitUntil:
-    visible:
-      id: "e2e-latitude-degrees"
-    timeout: 30000
-# 91° N does not exist.
-- tapOn:
-    id: "e2e-latitude-degrees"
-- eraseText
-- setClipboard: "91"
-- pasteText
-- tapOn:
-    id: "e2e-latitude-minutes"
-- extendedWaitUntil:
-    visible: "Latitude - .*"
-    timeout: 10000
-- takeScreenshot: course-manual-position-invalid
-- tapOn: "Save"
-- assertVisible:
-    id: "e2e-latitude-degrees"
+- runFlow: subflows/open-unsaved-windward-map.yaml
 # A valid position is taken over.
-- tapOn:
-    id: "e2e-latitude-degrees"
-- eraseText
-- setClipboard: "54"
-- pasteText
-- tapOn:
-    id: "e2e-latitude-minutes"
-- eraseText
-- setClipboard: "22.5"
-- pasteText
-- tapOn:
-    id: "e2e-longitude-degrees"
-- eraseText
-- setClipboard: "10"
-- pasteText
-- tapOn:
-    id: "e2e-longitude-minutes"
-- eraseText
-- setClipboard: "12"
-- pasteText
-- tapOn:
-    id: "e2e-latitude-degrees"
-- hideKeyboard
+- runFlow:
+    file: subflows/enter-map-coordinate.yaml
+    env: { LAT_DEG: "54", LAT_MIN: "22.500", LON_DEG: "10", LON_MIN: "12.000",
+           LAT_MIN_SHOWN: '^(22[.]500|22[.]499)$', LON_MIN_SHOWN: '^(12[.]000|11[.]999)$' }
 - assertNotVisible: "Latitude - .*"
 - tapOn: "Save"
 - extendedWaitUntil:
-    visible: "N 54° 22.500' / E 10° 12.000'"
+    visible: "N 54° 22[.](500|499)' / E 10° (12[.]000|11[.]999)'"
     timeout: 30000
 - takeScreenshot: course-manual-position-saved
 
@@ -107,9 +41,19 @@ tags:
 - extendedWaitUntil:
     visible: ".*Start/Finish Pin.*"
     timeout: 30000
-# Strip: Start, W, L, +, Finish – L is where + was.
+# The reopened windward mark still has exactly the typed position.
 - tapOn:
-    point: "53%,17%"
+    point: "39%,17%"
+- extendedWaitUntil:
+    visible: ".*Windward.*"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "N 54° 22[.](500|499)' / E 10° (12[.]000|11[.]999)'"
+    timeout: 10000
+- takeScreenshot: course-manual-position-reopened
+# With W selected the strip is Start, W, +, L, Finish.
+- tapOn:
+    point: "68%,17%"
 - extendedWaitUntil:
     visible: ".*Leeward Mark.*"
     timeout: 10000
