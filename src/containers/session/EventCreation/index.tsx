@@ -1,7 +1,7 @@
 import ErrorDetails from 'components/ErrorDetails'
 import { writePersistentLog } from 'helpers/PersistentLog'
 import { captureErrorDetails, showErrorAlert } from 'helpers/errorAlert'
-import { __, always, compose, concat, objOf, reduce, flatten, isEmpty,
+import { always, compose, concat, objOf, reduce, flatten, isEmpty,
   map, values, defaultTo, reject, isNil, when, equals, pick } from 'ramda'
 import { Platform, Keyboard } from 'react-native'
 import { getErrorDisplayMessage } from 'helpers/texts'
@@ -93,7 +93,8 @@ const formSettings = {
   form: EVENT_CREATION_FORM_NAME
 }
 
-const withApiErrors = compose(withState('apiErrors', 'setApiErrors', []), withState('apiErrorDetails', 'setApiErrorDetails', undefined))
+const withApiErrors = <U extends { fold?: unknown }>(obj: U): unknown =>
+  withState('apiErrors', 'setApiErrors', [])((withState as any)('apiErrorDetails', 'setApiErrorDetails', undefined)(obj))
 const nothingWhenNoErrors = branch(compose(
   isEmpty,
   reject(isNil),
@@ -124,12 +125,11 @@ const arrowUp = icon({
   style: { justifyContent: 'flex-end', height: 25 },
   iconStyle: { height: 12, tintColor: $declineColor } })
 
-const detailsRow = fromClass(ErrorDetails).contramap((props: any) => ({ details: props.apiErrorDetails }))
+const detailsRow = (fromClass(ErrorDetails) as any).contramap((props: any) => ({ details: props.apiErrorDetails }))
 
 const errorText = Component(props => compose(
   fold(props),
-  concat(__, detailsRow),
-  concat(arrowUp),
+  (rows: any): any => (concat as any)((concat as any)(arrowUp, rows), detailsRow),
   view({ style: styles.errorsContainer }),
   reduce(concat, nothing()),
   map(text({ style: styles.errorText })),

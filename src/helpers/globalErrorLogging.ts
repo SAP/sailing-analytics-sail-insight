@@ -13,7 +13,7 @@ export function logStartupError(error: unknown) {
 export function installGlobalErrorLogging() {
   void loadDiagnosticSettings()
   void pruneExistingLogs()
-  const utils = (global as any).ErrorUtils
+  const utils = (globalThis as any).ErrorUtils
   if (installed || !utils || typeof utils.getGlobalHandler !== 'function' ||
         typeof utils.setGlobalHandler !== 'function') return
   const previous = utils.getGlobalHandler()

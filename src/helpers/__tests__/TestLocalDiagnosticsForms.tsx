@@ -51,7 +51,7 @@ const renderLogin = (online: boolean) => {
   const store = createStore(() => ({ network: { isConnected: online } }), applyMiddleware(thunk))
   act(() => {
     renderer = TestRenderer.create(
-      <Provider store={store}><Login navigation={{ reset: jest.fn(), navigate: jest.fn() }} /></Provider>,
+      <Provider store={store}><Login {...({ navigation: { reset: jest.fn(), navigate: jest.fn() } } as any)} /></Provider>,
     )
   })
   return renderer!

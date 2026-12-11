@@ -11,9 +11,9 @@ import { request } from '../networking'
 import Logger from 'helpers/Logger'
 import { writePersistentLog } from 'helpers/PersistentLog'
 
-const originalFetch = global.fetch
-afterEach(() => { global.fetch = originalFetch; jest.clearAllMocks() })
-const respond = (status: number) => { global.fetch = jest.fn().mockResolvedValue({
+const originalFetch = globalThis.fetch
+afterEach(() => { globalThis.fetch = originalFetch; jest.clearAllMocks() })
+const respond = (status: number) => { globalThis.fetch = jest.fn().mockResolvedValue({
   ok: status < 300, status, clone: () => ({ json: async () => ({secret:'existing debug console only'}) }),
 }) as any }
 test('API status/duration and safe route go to local storage, existing debug group is still delivered', async () => {
@@ -35,7 +35,7 @@ test('suppresses routine successful GPS uploads only; failures and individual ma
 })
 test('network failure is recorded and the original rejection still reaches the caller', async () => {
   const err = new Error('Network request failed')
-  global.fetch = jest.fn().mockRejectedValue(err) as any
+  globalThis.fetch = jest.fn().mockRejectedValue(err) as any
   await expect(request('https://sailing.test/api/v1')).rejects.toBe(err)
   expect(writePersistentLog).toHaveBeenCalledWith('WARN','API','GET','https://sailing.test/api/v1','connection error',expect.any(String),err)
 })

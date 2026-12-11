@@ -105,9 +105,9 @@ export const request = async (
     ...data,
   }
   const started = Date.now()
-  let response
+  let response: Response | undefined
   try {
-    response = await timeoutPromise(fetch(url, fetchOptions), timeout, 'Server request timeout');
+    response = await timeoutPromise(fetch(url, fetchOptions), timeout, 'Server request timeout') as Response;
   } catch (err) {
     void writePersistentLog('WARN', 'API', method, diagnosticUrl(url), 'connection error', (Date.now() - started) + 'ms', err)
     throw err
@@ -148,5 +148,5 @@ export const request = async (
       })(response)
     }
   }
-  return response
+  return response as Response
 }

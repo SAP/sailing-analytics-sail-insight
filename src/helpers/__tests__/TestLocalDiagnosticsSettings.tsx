@@ -23,9 +23,9 @@ jest.mock('components/Text', () => (props: any) =>
 jest.mock('helpers/PersistentLog', () => ({ readPersistentLogs: jest.fn() }))
 jest.mock('containers/ExpertSettings/styles', () => ({}))
 
-const flush = () => act(async () => { await new Promise(resolve => setImmediate(resolve)) })
+const flush = () => act(async () => { await new Promise<void>(resolve => setImmediate(() => resolve())) })
 const switches = (tree: TestRenderer.ReactTestRenderer) => {
-  const byId = (id: string) => tree.root.find(n => n.type === 'MockSwitch' && n.props.testID === id)
+  const byId = (id: string) => tree.root.find(n => (n.type as unknown) === 'MockSwitch' && n.props.testID === id)
   return { logging: byId('e2e-local-logging-switch'), details: byId('e2e-show-error-details-switch') }
 }
 

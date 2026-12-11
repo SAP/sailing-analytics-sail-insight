@@ -31,7 +31,7 @@ beforeAll(() => {
     files.set(name(p), Buffer.concat([files.get(name(p)) || Buffer.alloc(0), Buffer.from(value)]))
   })
   fs.read.mockImplementation(async (p: string, count: number, offset: number) =>
-    files.get(name(p))!.subarray(offset, offset + count).toString('base64'))
+    Buffer.from(files.get(name(p))!.subarray(offset, offset + count)).toString('base64'))
 })
 beforeEach(async () => { files.clear(); await loadDiagnosticSettings(); await setDiagnosticSetting('localLogging', false) })
 test('persist only when opted in, independently of technical details; never copy queued developer output', async () => {
@@ -121,11 +121,11 @@ test('no logs on first launch, expiry still happens with logging off', async () 
 })
 test('bootstrap records only for opted-in installs and keeps the existing uncaught-error handler', async () => {
   const { installGlobalErrorLogging, logStartupError } = require('../globalErrorLogging')
-  const oldUtils = (global as any).ErrorUtils
+  const oldUtils = (globalThis as any).ErrorUtils
   const previous = jest.fn()
   const utils = { getGlobalHandler: () => previous, setGlobalHandler: jest.fn() }
   try {
-    ;(global as any).ErrorUtils = utils
+    ;(globalThis as any).ErrorUtils = utils
     installGlobalErrorLogging(); installGlobalErrorLogging()
     expect(utils.setGlobalHandler).toHaveBeenCalledTimes(1)
     await logStartupError(new Error('before opt-in'))
@@ -138,7 +138,7 @@ test('bootstrap records only for opted-in installs and keeps the existing uncaug
     const log = await readPersistentLogs()
     expect(log).toContain('Uncaught fatal JS error'); expect(log).toContain('module load failed')
     expect(log).not.toContain('before opt-in')
-  } finally { (global as any).ErrorUtils = oldUtils }
+  } finally { (globalThis as any).ErrorUtils = oldUtils }
 })
 test('masks actual account and tracking-device aliases in structured, JSON and inline diagnostics', () => {
   const identities = {
