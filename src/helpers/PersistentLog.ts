@@ -139,6 +139,8 @@ const readTail = async (file: any, budget: number): Promise<{ text: string, byte
 
 /** Recent app-owned diagnostics, UTF-8 capped. Disk deletion is best effort. */
 const readRecent = async (): Promise<string> => {
+  // Reading must not create the folder: with logging never enabled there is nothing to copy.
+  if (!initialized && !(await getRNFS().exists(directory()))) return ''
   if (!(await initialize())) throw new Error('Diagnostic log storage is unavailable')
   await reserve(0, new Date().toISOString().slice(0, 10))
   const files = (await ownedFiles()).filter(file => !expired(file)).sort((a, b) => byDateAndPart(b, a))

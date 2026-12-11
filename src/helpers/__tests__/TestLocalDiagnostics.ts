@@ -163,3 +163,11 @@ test('masks actual account and tracking-device aliases in structured, JSON and i
     'currentTrackingDeviceId={ id: PRIVATE_TRACK_ID, stringRepresentation: PRIVATE_REPR }'
   expect(serializeDiagnostic(inline)).not.toContain('PRIVATE_')
 })
+test('Copy on a fresh install with logging never enabled creates no log folder', async () => {
+  fs.exists.mockResolvedValueOnce(false)
+  fs.mkdir.mockClear()
+  let fresh: typeof import('../PersistentLog')
+  jest.isolateModules(() => { fresh = require('../PersistentLog') })
+  expect(await fresh!.readPersistentLogs()).toBe('')
+  expect(fs.mkdir).not.toHaveBeenCalled()
+})

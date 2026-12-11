@@ -13,7 +13,9 @@ export default function LocalDiagnosticsSettings() {
   const [values, setValues] = useState(diagnosticSettings)
   const [ready, setReady] = useState(false)
   const [busy, setBusy] = useState(false)
-  const pending = useRef(false)
+  // Each switch has its own in-flight guard: a quick tap on the other setting
+  // must not be dropped while the first one is still being stored.
+  const pending = useRef<Partial<Record<Option, boolean>>>({})
   const mounted = useRef(false)
   useEffect(() => {
     mounted.current = true
@@ -23,13 +25,13 @@ export default function LocalDiagnosticsSettings() {
     return () => { mounted.current = false }
   }, [])
   const toggle = async (option: Option, value: boolean) => {
-    if (!ready || pending.current) return
-    pending.current = true
+    if (!ready || pending.current[option]) return
+    pending.current[option] = true
     try {
       await setDiagnosticSetting(option, value)
       if (mounted.current) setValues(diagnosticSettings())
     } catch (_) { Alert.alert(I18n.t('error_diagnostics_unavailable')) }
-    finally { pending.current = false }
+    finally { pending.current[option] = false }
   }
   const copying = useRef(false)
   const copy = async () => {
