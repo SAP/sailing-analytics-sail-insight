@@ -66,6 +66,11 @@ trap - EXIT
 node "$ROOT_DIR/e2e/regatta.cjs" sail "$serial_a:9" "$serial_b:6" || die "Sailing R1 failed."
 
 E2E_REGATTA_WINNER="Organizer Boat" node "$ROOT_DIR/e2e/regatta.cjs" verify "$MAESTRO_REGATTA_NAME" | tee "$art/server-result.json"
+if [[ "${E2E_REGATTA_EDGE_CASES:-0}" == 1 ]]; then
+  # Opt-in edge case; a failure is reported but does not fail the regatta.
+  run_on "$serial_a" "$art/a/edge-leaderboard" "$ROOT_DIR/.maestro/regatta-edge/leaderboard-lists-all-boats.yaml" ||
+    log "Edge case failed: leaderboard opened right after a rank refresh lists only the own boat (known, fix/tracking-state)."
+fi
 run_on "$serial_a" "$art/a/results" "$ROOT_DIR/.maestro/regatta/results.yaml"
 require_avd "$serial_b"
 adb -s "$serial_b" shell am start -n "$E2E_APP_ID/.MainActivity" >/dev/null

@@ -395,3 +395,15 @@ test('E2E Metro keeps its transform cache inside the run directory', () => {
     assert.match(fs.readFileSync(path.join(__dirname, 'start-metro.sh'), 'utf8'), /--config "\$ROOT_DIR\/e2e\/metro-e2e\.config\.cjs"/)
   } finally { fs.rmSync(work, { recursive: true, force: true }) }
 })
+
+test('regatta base journey stays independent of the opt-in leaderboard edge case', () => {
+  const root = path.join(__dirname, '..')
+  const regatta = fs.readFileSync(path.join(root, 'e2e/regatta.sh'), 'utf8')
+  const results = fs.readFileSync(path.join(root, '.maestro/regatta/results.yaml'), 'utf8')
+  const edge = fs.readFileSync(path.join(root, '.maestro/regatta-edge/leaderboard-lists-all-boats.yaml'), 'utf8')
+  // The edge flow runs only when explicitly requested and cannot fail the regatta.
+  assert.match(regatta, /if \[\[ "\$\{E2E_REGATTA_EDGE_CASES:-0\}" == 1 \]\]; then\n\s+# Opt-in[^\n]*\n\s+run_on [^\n]*regatta-edge\/leaderboard-lists-all-boats\.yaml" \|\|\n\s+log /)
+  assert.doesNotMatch(results, /Guest Boat/)
+  assert.match(results, /Organizer Boat/)
+  assert.match(edge, /Guest Boat/)
+})

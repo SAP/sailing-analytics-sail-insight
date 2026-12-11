@@ -1,0 +1,14 @@
+# Opt-in edge case (E2E_REGATTA_EDGE_CASES=1), device A after R1, before the
+# results flow. Opening the leaderboard right after the Tracking screen's
+# rank-only refresh can keep showing only the own boat until the screen is
+# reopened (a leaderboard polling race on main; fixed on fix/tracking-state).
+appId: ${APP_ID}
+---
+- assertVisible: "My Rank"
+- tapOn: "My Rank"
+- extendedWaitUntil:
+    visible: ".*Guest Boat.*"
+    timeout: 60000
+- assertVisible: ".*Organizer Boat.*"
+- takeScreenshot: regatta-leaderboard-all-boats
+- back
