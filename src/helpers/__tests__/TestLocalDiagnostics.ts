@@ -3,7 +3,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 }))
 jest.mock('react-native-fs', () => ({
   DocumentDirectoryPath: '/docs', ExternalDirectoryPath: '/files', mkdir: jest.fn(),
-  readDir: jest.fn(), exists: jest.fn(), appendFile: jest.fn(), unlink: jest.fn(), read: jest.fn(),
+  readDir: jest.fn(), exists: jest.fn(), appendFile: jest.fn(), unlink: jest.fn(), read: jest.fn(), readFile: jest.fn(),
 }))
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import RNFS from 'react-native-fs'
@@ -30,8 +30,10 @@ beforeAll(() => {
   fs.appendFile.mockImplementation(async (p: string, value: string) => {
     files.set(name(p), Buffer.concat([files.get(name(p)) || Buffer.alloc(0), Buffer.from(value)]))
   })
-  fs.read.mockImplementation(async (p: string, count: number, offset: number) =>
-    Buffer.from(files.get(name(p))!.subarray(offset, offset + count)).toString('base64'))
+  // Like the iOS new architecture, which rejects RNFS.read's NSInteger * arguments.
+  fs.read.mockRejectedValue(new Error('RNFSManager.read(): Objective C type NSInteger is unsupported.'))
+  fs.readFile.mockImplementation(async (p: string, encoding: string) =>
+    encoding === 'base64' && files.has(name(p)) ? files.get(name(p))!.toString('base64') : Promise.reject(new Error('ENOENT')))
 })
 beforeEach(async () => { files.clear(); await loadDiagnosticSettings(); await setDiagnosticSetting('localLogging', false) })
 test('persist only when opted in, independently of technical details; never copy queued developer output', async () => {

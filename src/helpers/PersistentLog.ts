@@ -124,9 +124,11 @@ const readTail = async (file: any, budget: number): Promise<{ text: string, byte
   if (!bytes) return { text: '', bytes: 0 }
   const offset = Math.max(0, size - bytes)
   let text: string
-  if (getRNFS().read) {
-    const data = await getRNFS().read(file.path, bytes, offset, 'base64')
-    text = Buffer.from(Buffer.from(data, 'base64').subarray(0, bytes)).toString('utf8')
+  if (getRNFS().readFile) {
+    // RNFS.read(length, position) is rejected by the iOS new-architecture bridge
+    // (NSInteger * arguments), so read the whole segment (at most 2 MiB) and slice.
+    const data = Buffer.from(await getRNFS().readFile(file.path, 'base64'), 'base64')
+    text = Buffer.from(data.subarray(offset, offset + bytes)).toString('utf8')
   } else return { text: '[Diagnostic tail unavailable]\n', bytes: budget }
   if (offset > 0) {
     // Omit the whole partial record, including multiline credentials whose
