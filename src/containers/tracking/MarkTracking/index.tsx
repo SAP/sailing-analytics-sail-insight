@@ -139,7 +139,7 @@ const trackingButton = Component((props: any) =>
         try {
           await props.startTracking({ data: props.checkIn, navigation: props.navigation, useLoadingSpinner: false })
         } catch (err) {
-          showErrorAlert(I18n.t('caption_start_tracking'), getUnknownErrorMessage())
+          showErrorAlert(I18n.t('caption_start_tracking'), getUnknownErrorMessage(), err)
         }
       }
       props.setIsLoading(false)

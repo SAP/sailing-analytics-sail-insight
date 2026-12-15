@@ -1,4 +1,8 @@
 import React from 'react'
+import { Alert } from 'react-native'
+import Clipboard from '@react-native-clipboard/clipboard'
+import I18n from 'i18n'
+import { readPersistentLogs } from '../PersistentLog'
 import TestRenderer, { act } from 'react-test-renderer'
 import LocalDiagnosticsSettings from 'components/LocalDiagnosticsSettings'
 
@@ -29,6 +33,8 @@ const switches = (tree: TestRenderer.ReactTestRenderer) => {
   return { logging: byId('e2e-local-logging-switch'), details: byId('e2e-show-error-details-switch') }
 }
 
+beforeEach(() => { mockWrites.length = 0 })
+
 test('quick taps on both independent switches store and show both values', async () => {
   let tree!: TestRenderer.ReactTestRenderer
   act(() => { tree = TestRenderer.create(<LocalDiagnosticsSettings />) })
@@ -51,4 +57,46 @@ test('quick taps on both independent switches store and show both values', async
   expect(switches(tree).logging.props.switchValue).toBe(true)
   expect(switches(tree).details.props.switchValue).toBe(true)
   act(() => tree.unmount())
+})
+
+test('reopening Expert Settings waits for a write started by the previous screen', async () => {
+  let tree!: TestRenderer.ReactTestRenderer
+  act(() => { tree = TestRenderer.create(<LocalDiagnosticsSettings />) })
+  await flush()
+  const next = !switches(tree).logging.props.switchValue
+  act(() => { switches(tree).logging.props.onSwitchValueChange(next) })
+  await flush()
+  act(() => tree.unmount())
+  act(() => { tree = TestRenderer.create(<LocalDiagnosticsSettings />) })
+  await flush()
+  expect(tree.root.findAllByType('MockSwitch' as any)).toHaveLength(0)
+  mockWrites[0].done()
+  await flush()
+  expect(switches(tree).logging.props.switchValue).toBe(next)
+  act(() => tree.unmount())
+})
+
+test('copy shows a checkmark without an alert; empty and failed copies never confirm', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+  const read = readPersistentLogs as jest.Mock
+  read.mockResolvedValueOnce('safe log').mockResolvedValueOnce('').mockRejectedValueOnce(new Error('read'))
+  let tree!: TestRenderer.ReactTestRenderer
+  try {
+    act(() => { tree = TestRenderer.create(<LocalDiagnosticsSettings />) })
+    await flush()
+    const button = () => tree.root.find(n => (n.type as unknown) === 'MockTextButton')
+    await act(async () => { await button().props.onPress() })
+    expect(button().props.children).toBe('✓')
+    expect(Clipboard.setString).toHaveBeenCalledWith('safe log')
+    expect(alert).not.toHaveBeenCalled()
+    await act(async () => { await button().props.onPress() })
+    expect(button().props.children).toBe(I18n.t('caption_copy_local_diagnostics'))
+    expect(alert).toHaveBeenCalledWith(I18n.t('error_diagnostics_empty'))
+    await act(async () => { await button().props.onPress() })
+    expect(button().props.children).toBe(I18n.t('caption_copy_local_diagnostics'))
+    expect(alert).toHaveBeenLastCalledWith(I18n.t('error_copy_diagnostics'), I18n.t('error_copy_diagnostics_retry'))
+  } finally {
+    if (tree) act(() => tree.unmount())
+    alert.mockRestore()
+  }
 })

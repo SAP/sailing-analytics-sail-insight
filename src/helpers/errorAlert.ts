@@ -26,27 +26,50 @@ export function captureErrorDetails(error?: unknown): string | null | undefined 
   return diagnosticSettings().errorDetails ? getErrorDetails(error) || null : undefined
 }
 
+// Keep the preview and clipboard scope the same in forms and native alerts.
+export type ErrorLogView = { content: string, preview: string, note?: string }
+
+export async function readAppLogView(): Promise<ErrorLogView> {
+  try {
+    const content = await readPersistentLogs()
+    return content
+      ? { content, preview: content.slice(-6000), note: I18n.t('app_logs_context') + '\n' + I18n.t('app_logs_preview') }
+      : { content: '', preview: I18n.t('app_logs_empty') }
+  } catch (_) {
+    return { content: '', preview: I18n.t('app_logs_unavailable') }
+  }
+}
+
+export function showCopyLogFailure() {
+  Alert.alert(I18n.t('error_copy_diagnostics'), I18n.t('error_copy_diagnostics_retry'))
+}
+
 let reading = false
 export async function showTechnicalErrorDetails(specific?: string) {
   if (!diagnosticSettings().errorDetails || reading) return
   reading = true
   try {
-    const recent = specific ? '' : await readPersistentLogs()
-    const content = specific || (recent ? I18n.t('error_recent_diagnostics_notice') + '\n\n' + recent : '')
-    Alert.alert(I18n.t('caption_error_details'), content ? (specific || I18n.t('error_recent_diagnostics_notice') + '\n\n' + recent.slice(-6000)) : I18n.t('error_diagnostics_empty'), [
-      ...(content ? [{ text: I18n.t('caption_copy_error_details'), onPress: () => {
-        try { require('@react-native-clipboard/clipboard').default.setString(content) } catch (_) { Alert.alert(I18n.t('error_copy_diagnostics')) }
+    const view: ErrorLogView = specific ? { content: specific, preview: specific } : await readAppLogView()
+    if (!diagnosticSettings().errorDetails) return
+    const copy = specific ? 'caption_copy_error_details' : 'caption_copy_full_logs'
+    const message = view.note ? view.note + '\n\n' + view.preview : view.preview
+    Alert.alert(I18n.t('caption_error_details'), message, [
+      ...(view.content ? [{ text: I18n.t(copy), onPress: () => {
+        try { require('@react-native-clipboard/clipboard').default.setString(view.content) }
+        catch (_) { showCopyLogFailure() }
       } }] : []),
       { text: I18n.t('caption_ok') },
     ])
-  } catch (_) { Alert.alert(I18n.t('error_diagnostics_unavailable')) }
-  finally { reading = false }
+  } finally { reading = false }
 }
 
 export function errorDetailsButton(error?: unknown) {
   const snapshot = captureErrorDetails(error)
   if (snapshot === undefined) return undefined
-  return { text: I18n.t('caption_error_details'), onPress: () => { void showTechnicalErrorDetails(snapshot || undefined) } }
+  return {
+    text: I18n.t('caption_error_details'),
+    onPress: () => { void showTechnicalErrorDetails(snapshot || undefined) },
+  }
 }
 
 export function showErrorAlert(title: string, message?: string, error?: unknown) {

@@ -47,10 +47,22 @@ const tail = (source: string, bytes: number): string => {
 const fileDay = (file: any): string => file.name.slice('sail-insight-'.length, 'sail-insight-'.length + 10)
 const expired = (file: any) => Date.parse(fileDay(file) + 'T00:00:00Z') <
   Date.parse(new Date().toISOString().slice(0, 10) + 'T00:00:00Z') - (RETENTION_DAYS - 1) * DAY_MS
+const fileSize = (value: unknown) =>
+  typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value)) ? Number(value) : NaN
 const ownedFiles = async (): Promise<any[]> => {
   try {
-    return (await getRNFS().readDir(directory()))
-      .filter((file: any) => file.isFile() && OWN_FILE.test(file.name))
+    // Validate before reserve: an unknown total must never trigger deletion.
+    const files = []
+    for (const file of await getRNFS().readDir(directory())) {
+      if (!file.isFile() || !OWN_FILE.test(file.name)) continue
+      let size = fileSize(file.size)
+      if ((!Number.isSafeInteger(size) || size < 0) && getRNFS().stat) {
+        size = fileSize((await getRNFS().stat(file.path)).size)
+      }
+      if (!Number.isSafeInteger(size) || size < 0) throw new Error('Diagnostic log size unavailable')
+      files.push({ name: file.name, path: file.path, size })
+    }
+    return files
   } catch (error) {
     // Files can remove the directory while the app is open. Recreate it on the next use.
     initialized = false
@@ -68,12 +80,12 @@ async function reserve(bytes: number, today: string): Promise<string | undefined
   const dayFiles = files.filter(f => fileDay(f) === today)
   const latest = dayFiles[dayFiles.length - 1]
   const basename = 'sail-insight-' + today
-  const name = !latest ? basename + '.log' : Number(latest.size) + bytes <= MAX_SEGMENT_BYTES
+  const name = !latest ? basename + '.log' : latest.size + bytes <= MAX_SEGMENT_BYTES
     ? latest.name : basename + '-' + String(part(latest.name) + 1).padStart(6, '0') + '.log'
-  let total = files.reduce((n, f) => n + Number(f.size), 0)
+  let total = files.reduce((n, f) => n + f.size, 0)
   for (const f of files) {
     if (f.name === name || (!expired(f) && total + bytes <= MAX_TOTAL_BYTES)) continue
-    try { await getRNFS().unlink(f.path); total -= Number(f.size) } catch (_) { /* Count it until deleted. */ }
+    try { await getRNFS().unlink(f.path); total -= f.size } catch (_) { /* Count it until deleted. */ }
   }
   return total + bytes <= MAX_TOTAL_BYTES ? directory() + '/' + name : undefined
 }
@@ -117,19 +129,14 @@ export const writePersistentLog = (level: PersistentLogLevel, ...input: any[]): 
 }
 
 const readTail = async (file: any, budget: number): Promise<{ text: string, bytes: number }> => {
-  let size = Number(file.size)
-  if (!Number.isFinite(size) && getRNFS().stat) size = Number((await getRNFS().stat(file.path)).size)
-  if (!Number.isFinite(size) || size < 0) return { text: '[Diagnostic tail unavailable]\n', bytes: budget }
+  const size = file.size
   const bytes = Math.min(size, budget)
   if (!bytes) return { text: '', bytes: 0 }
   const offset = Math.max(0, size - bytes)
-  let text: string
-  if (getRNFS().readFile) {
-    // RNFS.read(length, position) is rejected by the iOS new-architecture bridge
-    // (NSInteger * arguments), so read the whole segment (at most 2 MiB) and slice.
-    const data = Buffer.from(await getRNFS().readFile(file.path, 'base64'), 'base64')
-    text = Buffer.from(data.subarray(offset, offset + bytes)).toString('utf8')
-  } else return { text: '[Diagnostic tail unavailable]\n', bytes: budget }
+  // RNFS.read(length, position) is rejected by the iOS new-architecture bridge
+  // (NSInteger * arguments), so read the whole segment (at most 2 MiB) and slice.
+  const data = Buffer.from(await getRNFS().readFile(file.path, 'base64'), 'base64')
+  let text = Buffer.from(data.subarray(offset, offset + bytes)).toString('utf8')
   if (offset > 0) {
     // Omit the whole partial record, including multiline credentials whose
     // key may precede the tail. App records begin with a dated level marker.

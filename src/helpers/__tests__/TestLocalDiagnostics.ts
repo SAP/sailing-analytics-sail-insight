@@ -36,6 +36,18 @@ beforeAll(() => {
     encoding === 'base64' && files.has(name(p)) ? files.get(name(p))!.toString('base64') : Promise.reject(new Error('ENOENT')))
 })
 beforeEach(async () => { files.clear(); await loadDiagnosticSettings(); await setDiagnosticSetting('localLogging', false) })
+test('failed settings read keeps consent off, does not overwrite it and retries on reopening', async () => {
+  let settings!: typeof import('../diagnosticSettings')
+  jest.isolateModules(() => { settings = require('../diagnosticSettings') })
+  memory.multiGet.mockRejectedValueOnce(new Error('storage'))
+    .mockResolvedValueOnce([['@sail-insight/diagnostics/localLogging', 'true']])
+  memory.setItem.mockClear()
+  expect(await settings.readDiagnosticSettings()).toBeUndefined()
+  expect(settings.diagnosticSettings()).toEqual({ localLogging: false, errorDetails: false })
+  expect(await settings.readDiagnosticSettings()).toEqual({ localLogging: true, errorDetails: false })
+  expect(memory.setItem).not.toHaveBeenCalled()
+})
+
 test('persist only when opted in, independently of technical details; never copy queued developer output', async () => {
   await setDiagnosticSetting('errorDetails', true)
   await writePersistentLog('WARN', 'before activation')
@@ -92,6 +104,24 @@ test('failed cleanup cannot allow an extra append over the storage budget', asyn
   await setDiagnosticSetting('localLogging',true); await writePersistentLog('WARN','not enough disk')
   expect(files.size).toBe(1)
 })
+test('unknown log size aborts Copy before pruning any files', async () => {
+  const name = daily + '.log'
+  fs.readDir.mockResolvedValueOnce([{ name, path: key(name), isFile: () => true, size: undefined }])
+  fs.unlink.mockClear()
+  await expect(readPersistentLogs()).rejects.toThrow('Diagnostic log size unavailable')
+  expect(fs.unlink).not.toHaveBeenCalled()
+})
+
+test('missing file reader fails Copy rather than exporting a placeholder', async () => {
+  files.set(daily + '.log', Buffer.from('real entry'))
+  const original = fs.readFile
+  try {
+    fs.readFile = undefined
+    await expect(readPersistentLogs()).rejects.toThrow()
+  } finally { fs.readFile = original }
+  expect(await readPersistentLogs()).toBe('real entry')
+})
+
 test('logging and Copy recover after the log directory is removed while the app is open', async () => {
   await setDiagnosticSetting('localLogging', true)
   await writePersistentLog('INFO', 'before removal')
