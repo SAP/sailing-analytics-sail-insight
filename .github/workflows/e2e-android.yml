@@ -1,6 +1,9 @@
 name: Android E2E
 
 on:
+  push:
+    branches:
+      - 'test/android-e2e'
   pull_request:
     types: [opened, synchronize, reopened]
   workflow_dispatch:

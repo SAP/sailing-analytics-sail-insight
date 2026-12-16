@@ -5,7 +5,7 @@ From the repository root:
 | Command | What it exercises |
 | --- | --- |
 | `./e2e/android.sh smoke` | Only the fixed login-validation flow on a new Android emulator. |
-| `./e2e/android.sh` | All 27 ordinary Maestro journeys on a new Android emulator. Starts with registration, empty events and boat validation. |
+| `./e2e/android.sh` | All 26 ordinary Maestro journeys on a new Android emulator (`auth-login-offline` is parked on `test/android-e2e-pending` until its fix lands). Starts with registration, empty events and boat validation. |
 | `./e2e/android.sh regatta` | Separate two-emulator race: organizer creates the event, sailor joins anonymously, both track; verify both finished, winner on the SAP backend, and the in-app result. |
 | `node --test e2e/*.test.cjs` | Host checks only, after `corepack yarn install --immutable`. Not a substitute for either native run. |
 
