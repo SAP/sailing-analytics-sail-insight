@@ -1,3 +1,4 @@
+import { showErrorAlert } from 'helpers/errorAlert'
 import { always, compose, concat, not, prop, reduce } from 'ramda'
 import { Alert, Dimensions } from 'react-native'
 
@@ -138,7 +139,7 @@ const trackingButton = Component((props: any) =>
         try {
           await props.startTracking({ data: props.checkIn, navigation: props.navigation, useLoadingSpinner: false })
         } catch (err) {
-          Alert.alert(I18n.t('caption_start_tracking'), getUnknownErrorMessage())
+          showErrorAlert(I18n.t('caption_start_tracking'), getUnknownErrorMessage(), err)
         }
       }
       props.setIsLoading(false)

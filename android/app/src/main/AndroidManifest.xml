@@ -25,6 +25,16 @@
       android:supportsRtl="true"
       android:largeHeap="true"
       android:networkSecurityConfig="@xml/network_security_config">
+      <provider
+        android:name=".DiagnosticLogsProvider"
+        android:authorities="${applicationId}.diagnostic-logs"
+        android:exported="true"
+        android:grantUriPermissions="true"
+        android:permission="android.permission.MANAGE_DOCUMENTS">
+        <intent-filter>
+          <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+        </intent-filter>
+      </provider>
       <!-- Temporary API 36 compatibility bridge for the app's runtime portrait/landscape locks. -->
       <property
         android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"

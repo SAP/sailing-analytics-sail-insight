@@ -1,3 +1,4 @@
+import { showErrorAlert } from 'helpers/errorAlert'
 import { find, get, head, includes, orderBy } from 'lodash'
 import { Alert } from 'react-native'
 import moment from 'moment/min/moment-with-locales'
@@ -370,7 +371,7 @@ export const registerCompetitorAndDevice = (data: CheckIn, competitorValues: Com
       }
     } catch (err) {
       Logger.debug(err)
-      Alert.alert(getErrorDisplayMessage(err))
+      showErrorAlert(getErrorDisplayMessage(err), undefined, err)
       throw err
     }
   }
