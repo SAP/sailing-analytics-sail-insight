@@ -1,39 +1,32 @@
 import Images from '@assets/Images'
-import FormTextInput from 'components/form/FormTextInput'
 import ScrollContentView from 'components/ScrollContentView'
 import LocalDiagnosticsSettings from 'components/LocalDiagnosticsSettings'
 import Text from 'components/Text'
 import TextButton from 'components/TextButton'
-import { validateRequired } from 'forms/validators'
 import I18n from 'i18n'
 import React from 'react'
 import { Alert, Image, View } from 'react-native'
 import BackgroundGeolocation from 'react-native-background-geolocation'
 import { connect } from 'react-redux'
-import {Field, reduxForm} from 'redux-form'
 
-import { button, container, image, text } from 'styles/commons'
-import { registration } from 'styles/components'
+import { container, image, text } from 'styles/commons'
 import { $extraSpacingScrollContent } from 'styles/dimensions'
 import {
-  updateServerUrlSetting,
   updateVerboseLoggingSetting,
 } from '../../actions/settings'
-import TextInputForm from '../../components/base/TextInputForm'
 import EditItemSwitch from '../../components/EditItemSwitch'
-import * as expertSettingsForm from '../../forms/settings'
 import {
   getVerboseLoggingSetting,
 } from '../../selectors/settings'
 import styles from './styles'
 
 interface Props {
-  updateServerUrlSetting: (value: string) => void,
+  navigation: { goBack: () => void },
   verboseLogging: boolean,
   updateVerboseLoggingSetting: (value: boolean) => void,
 }
 
-class ExpertSettings extends TextInputForm<Props> {
+class ExpertSettings extends React.Component<Props> {
 
   public state = {
     emailLoading: false,
@@ -70,35 +63,8 @@ class ExpertSettings extends TextInputForm<Props> {
             {I18n.t('caption_send_log_to_email')}
           </TextButton>
         </View>
-        <View style={registration.bottomContainer()}>
-          <Field
-            style={styles.textInput}
-            containerStyle={styles.inputContainer}
-            label={I18n.t('text_base_server')}
-            name={expertSettingsForm.FORM_KEY_SERVER_URL}
-            component={FormTextInput}
-            validate={[validateRequired]}
-            keyboardType={'default'}
-            returnKeyType="next"
-            onChange={this.handleServerUrlChange}
-            inputRef={this.handleInputRef(expertSettingsForm.FORM_KEY_SERVER_URL)}
-            onSubmitEditing={this.handleOnSubmitInput(expertSettingsForm.FORM_KEY_SERVER_URL)}
-          />
-          <TextButton
-            style={registration.nextButton()}
-            textStyle={button.actionText}
-            onPress={this.props.handleSubmit(this.onSubmit)}
-          >
-            {I18n.t('caption_save')}
-          </TextButton>
-        </View>
       </ScrollContentView >
     )
-  }
-
-  protected onSubmit = async (values: any) => {
-    await this.props.updateServerUrlSetting(values[expertSettingsForm.FORM_KEY_SERVER_URL])
-    this.props.navigation.goBack()
   }
 
   protected onLogToEmailSubmit = () => {
@@ -122,10 +88,5 @@ const mapStateToProps = (state: any) => {
 
 export default connect(
   mapStateToProps,
-  { updateServerUrlSetting, updateVerboseLoggingSetting },
-)(reduxForm<{}, Props>({
-  form: expertSettingsForm.EXPERT_SETTINGS_FORM_NAME,
-  enableReinitialize: true,
-  destroyOnUnmount: false,
-  forceUnregisterOnUnmount: true,
-})(ExpertSettings))
+  { updateVerboseLoggingSetting },
+)(ExpertSettings)

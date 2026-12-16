@@ -4,7 +4,7 @@ import { pruneExistingLogs, writePersistentLog } from './PersistentLog'
 let installed = false
 // The canonical settings read begins before the first App require. Capture a
 // generic startup marker only if the stored preference resolves true. Never queue
-// an error object or its contents while consent is unknown.
+// an error object or its contents while the saved preference is unknown.
 export function logStartupError(error: unknown) {
   if (diagnosticSettings().localLogging) return writePersistentLog('ERROR', 'App startup failed', error)
   return loadDiagnosticSettings().then(() => writePersistentLog('ERROR', 'App startup failed'))

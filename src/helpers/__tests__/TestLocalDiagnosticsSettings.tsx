@@ -41,20 +41,20 @@ test('quick taps on both independent switches store and show both values', async
   await flush()
 
   // Second tap arrives while the first write is still in flight.
-  act(() => { switches(tree).logging.props.onSwitchValueChange(true) })
+  act(() => { switches(tree).logging.props.onSwitchValueChange(false) })
   await flush()
   act(() => { switches(tree).details.props.onSwitchValueChange(true) })
   await flush()
 
   expect(mockWrites.map(w => [w.key, w.value])).toEqual([
-    ['@sail-insight/diagnostics/localLogging', 'true'],
+    ['@sail-insight/diagnostics/localLogging', 'false'],
     ['@sail-insight/diagnostics/errorDetails', 'true'],
   ])
   mockWrites.forEach(w => w.done())
   await flush()
   await flush()
 
-  expect(switches(tree).logging.props.switchValue).toBe(true)
+  expect(switches(tree).logging.props.switchValue).toBe(false)
   expect(switches(tree).details.props.switchValue).toBe(true)
   act(() => tree.unmount())
 })

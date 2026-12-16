@@ -1,5 +1,5 @@
-// Device-level consent applies before Redux starts and survives sign-out.
-// No log content is queued while consent is unknown. A failed read leaves both features off.
+// Device-level preferences load before Redux starts and survive sign-out.
+// No log content is queued while the saved preference is unknown. A failed read leaves both features off.
 export type Option = 'localLogging' | 'errorDetails'
 const defaults = { localLogging: false, errorDetails: false }
 let settings = { ...defaults }
@@ -15,7 +15,7 @@ export const loadDiagnosticSettings = (): Promise<boolean> => {
     const loaded = { ...defaults }
     for (const [k, v] of results) {
       const option = options.find(o => key(o) === k)
-      if (option) loaded[option] = v === 'true'
+      if (option) loaded[option] = v === 'true' || (option === 'localLogging' && v === null)
     }
     settings = loaded
     return true
