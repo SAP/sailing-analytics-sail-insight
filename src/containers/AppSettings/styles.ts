@@ -32,6 +32,9 @@ export default EStyleSheets.create({
     fontSize: 16,
     ...withSecondaryLightFont,
   },
+  serverSave: {
+    marginTop: '$smallSpacing',
+  },
   button: {
     padding: 12,
     backgroundColor: 'transparent',

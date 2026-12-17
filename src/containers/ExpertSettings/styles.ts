@@ -18,13 +18,6 @@ export default EStyleSheets.create({
     fontWeight: 'bold',
     color: 'white',
   },
-  inputContainer: {
-    backgroundColor: 'transparent',
-  },
-  textInput: {
-    borderBottomColor: '#FFFFFF',
-    borderBottomWidth: 1,
-  },
   emailContainer: {
     paddingTop: '$smallSpacing',
   },
