@@ -1,0 +1,35 @@
+# A new sailor registers and adds their boat in the onboarding right away.
+appId: ${APP_ID}
+onFlowComplete:
+  - clearState
+---
+- evalScript: ${output.username = E2E_USERNAME + 'b' + Date.now()}
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible:
+      text: "REGISTER"
+    timeout: 60000
+- runFlow:
+    file: ../subflows/register.yaml
+    env:
+      USERNAME: ${output.username}
+      EMAIL: "${output.username}@example.test"
+- runFlow:
+    file: ../subflows/register-boat.yaml
+    env:
+      COMPETITOR_NAME: "First Boat"
+      SAIL_NUMBER: "GER 1"
+- extendedWaitUntil:
+    visible:
+      text: "Account"
+    timeout: 60000
+- tapOn:
+    text: "Account"
+- tapOn: "MY BOATS"
+- extendedWaitUntil:
+    visible: "First Boat"
+    timeout: 30000
+- assertVisible: "GER 1"

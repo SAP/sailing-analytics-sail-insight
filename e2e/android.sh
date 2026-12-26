@@ -3,17 +3,15 @@ set -euo pipefail
 # No serial or project supplied by the caller is ever used.
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 mode="${1:-journeys}"
-case "$mode" in smoke|journeys|regatta) ;; *) echo "Usage: e2e/android.sh [smoke|journeys|regatta]" >&2; exit 2 ;; esac
-for key in E2E_ANDROID_SERIAL ANDROID_SERIAL E2E_REGATTA_SERIAL_B E2E_COMPOSE_PROJECT E2E_BACKEND_URL E2E_APK E2E_WORK_DIR E2E_BACKEND_SERVER_NAME E2E_APP_ID E2E_MAESTRO_ADB_HOST E2E_MAESTRO_ADB_PORT E2E_REUSE_INSTALLED_APP E2E_SKIP_APP_BUILD E2E_USE_EXISTING_BACKEND E2E_ALLOW_EXISTING_METRO E2E_INCLUDE_TAGS E2E_EXCLUDE_TAGS; do
+usage() { echo "Usage: e2e/android.sh [smoke|journeys|account|events|course|sailor|known-bugs|regatta|flows FLOW...]" >&2; exit 2; }
+case "$mode" in
+  smoke|journeys|account|events|course|sailor|known-bugs|regatta) (( $# <= 1 )) || usage ;;
+  flows) shift; (( $# > 0 )) || usage ;;
+  *) usage ;;
+esac
+for key in E2E_ANDROID_SERIAL ANDROID_SERIAL E2E_REGATTA_SERIAL_B E2E_COMPOSE_PROJECT E2E_BACKEND_URL E2E_APK E2E_WORK_DIR E2E_BACKEND_SERVER_NAME E2E_APP_ID E2E_MAESTRO_ADB_HOST E2E_MAESTRO_ADB_PORT E2E_REUSE_INSTALLED_APP E2E_SKIP_APP_BUILD E2E_USE_EXISTING_BACKEND E2E_ALLOW_EXISTING_METRO E2E_FLOWS; do
   [[ -z "${!key:-}" ]] || { echo "Refusing external override: $key" >&2; exit 2; }
 done
-if [[ "${E2E_DIAGNOSTICS_TEST:-0}" == 1 ]]; then
-  [[ "$mode" == journeys && -n "${E2E_FLOWS:-}" && -x "$ROOT_DIR/e2e/check-local-diagnostics.sh" ]] || {
-    echo 'Diagnostics run requires the diagnostics test branch, selected flows, and journeys mode.' >&2; exit 2;
-  }
-elif [[ -n "${E2E_FLOWS:-}" || "${E2E_DIAGNOSTICS_TEST:-0}" != 0 ]]; then
-  echo 'Ordinary full suite does not accept a subset.' >&2; exit 2
-fi
 umask 077
 mkdir -p "$ROOT_DIR/e2e/work" "$ROOT_DIR/e2e/artifacts"
 E2E_RUN_TOKEN="$(node -p 'require("crypto").randomBytes(12).toString("hex")')"
@@ -46,8 +44,32 @@ run_with_timeout 5 adb devices || die "Cannot reach local ADB server on port $E2
 "$ROOT_DIR/e2e/start-emulator.sh" a
 E2E_ANDROID_SERIAL="$(<"$E2E_WORK_DIR/android-a.serial")"
 export E2E_ANDROID_SERIAL ANDROID_SERIAL="$E2E_ANDROID_SERIAL"
+run_flows() {
+  local status=0 target
+  for target in "$@"; do
+    E2E_ARTIFACTS_DIR="$E2E_ARTIFACTS_DIR/$(basename "$target" .yaml)" E2E_REUSE_INSTALLED_APP=1 E2E_FLOWS="$target" "$ROOT_DIR/e2e/run-on-device.sh" || status=1
+  done
+  return "$status"
+}
+# Every flow uses the account which register-account.yaml registers.
+run_registered() {
+  E2E_ARTIFACTS_DIR="$E2E_ARTIFACTS_DIR/register" E2E_FLOWS="$ROOT_DIR/.maestro/register-account.yaml" "$ROOT_DIR/e2e/run-on-device.sh" || return 1
+  run_flows "$@"
+}
 case "$mode" in
-  smoke) E2E_FLOWS="$ROOT_DIR/.maestro/auth-login-validation.yaml" "$ROOT_DIR/e2e/run-on-device.sh" ;;
-  journeys) "$ROOT_DIR/e2e/run-on-device.sh" ;;
+  smoke) E2E_FLOWS="$ROOT_DIR/.maestro/account/auth-login-validation.yaml" "$ROOT_DIR/e2e/run-on-device.sh" ;;
+  # sailor first: it needs the account before it has boats.
+  journeys) run_registered "$ROOT_DIR"/.maestro/{sailor,account,events,course} ;;
+  account|events|course|sailor|known-bugs) run_registered "$ROOT_DIR/.maestro/$mode" ;;
+  flows)
+    status=0
+    run_registered "$@" || status=1
+    # In a terminal, keep the app running: edit, press Enter, and the flows run again.
+    while [[ -t 0 ]] && read -rp "Enter: run again, Ctrl+D: stop " _; do
+      status=0
+      run_flows "$@" || status=1
+    done
+    exit "$status"
+    ;;
   regatta) "$ROOT_DIR/e2e/regatta.sh" ;;
 esac

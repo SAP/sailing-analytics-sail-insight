@@ -1,8 +1,6 @@
 # Regatta, device A after R1: the organizer's (faster) boat is ranked first in
 # the app; then stop tracking. Both boats and their ranks are checked on the
-# server (regatta.cjs verify). That the in-app list also shows the other boat
-# right after opening it is an opt-in edge case
-# (.maestro/regatta-edge/leaderboard-lists-all-boats.yaml).
+# server (regatta.cjs verify).
 appId: ${APP_ID}
 ---
 # Starts on the Tracking screen (the Leaderboard screen also shows "My rank").
@@ -18,4 +16,13 @@ appId: ${APP_ID}
     timeout: 60000
 - takeScreenshot: regatta-leaderboard
 - back
+# The SAP logo opens the last race on the Sailing Analytics website.
+- tapOn:
+    point: "83%,19%"
+- extendedWaitUntil:
+    visible: "SAP Sailing Analytics"
+    timeout: 15000
+- takeScreenshot: regatta-race-page
+- tapOn:
+    text: "Tracking"
 - runFlow: ../subflows/stop-tracking.yaml

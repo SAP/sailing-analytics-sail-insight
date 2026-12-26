@@ -1,0 +1,12 @@
+# Known bug: Back leaves the Tracking screen although tracking keeps running.
+# Expected: Back is ignored while tracking.
+appId: ${APP_ID}
+---
+- evalScript: ${output.eventName = 'Back ' + E2E_USERNAME + ' ' + Date.now()}
+- runFlow:
+    file: ../subflows/start-competitor-tracking.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+- assertVisible: "STOP"
+- back
+- assertVisible: "STOP"

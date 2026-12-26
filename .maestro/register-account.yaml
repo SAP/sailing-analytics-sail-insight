@@ -1,0 +1,61 @@
+# Runs before every area: registers the run's account, shows its profile, logs out
+# and in again. The brand-new account sees no events and both next actions.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+
+- extendedWaitUntil:
+    visible:
+      text: "REGISTER"
+    timeout: 60000
+- runFlow:
+    file: subflows/register.yaml
+    env:
+      USERNAME: ${E2E_USERNAME}
+      EMAIL: ${E2E_EMAIL}
+- tapOn:
+    text: "Skip"
+
+# Open the account and user profile; the username comes from the protected user API.
+- extendedWaitUntil:
+    visible:
+      text: "Account"
+    timeout: 60000
+- tapOn:
+    text: "Account"
+- extendedWaitUntil:
+    visible: ${E2E_USERNAME}
+    timeout: 30000
+- tapOn: ${E2E_USERNAME}
+- extendedWaitUntil:
+    visible: "LOG OUT"
+    timeout: 30000
+- tapOn: "LOG OUT"
+- tapOn: "OK"
+
+# Log back in with the same account.
+- extendedWaitUntil:
+    visible:
+      text: "LOGIN"
+    timeout: 30000
+- tapOn:
+    text: "LOGIN"
+- runFlow: subflows/fill-login.yaml
+- tapOn:
+    text: "Account"
+- extendedWaitUntil:
+    visible: ${E2E_USERNAME}
+    timeout: 30000
+- assertVisible: ${E2E_USERNAME}
+- tapOn:
+    text: "Events"
+- extendedWaitUntil:
+    visible: "CREATE A NEW EVENT"
+    timeout: 30000
+- assertVisible: "SCAN A QR-CODE"
+# Every listed event shows its date.
+- assertNotVisible: ".*\\d\\d/\\d\\d/\\d{4}.*"
+- takeScreenshot: events-empty-state

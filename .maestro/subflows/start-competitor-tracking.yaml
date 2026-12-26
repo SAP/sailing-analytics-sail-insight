@@ -1,0 +1,24 @@
+# Log in, create the event EVENT_NAME, join it with a boat and start tracking.
+# Ends on the Tracking screen.
+appId: ${APP_ID}
+---
+- runFlow: login.yaml
+- runFlow:
+    file: create-event.yaml
+    env:
+      EVENT_NAME: ${EVENT_NAME}
+- runFlow:
+    file: join-as-competitor.yaml
+    env:
+      COMPETITOR_NAME: "E2E Sailor"
+      SAIL_NUMBER: "GER 4711"
+- scrollUntilVisible:
+    element: "START TRACKING"
+    direction: DOWN
+    centerElement: true
+- assertNotVisible: "JOIN AS COMPETITOR"
+- setLocation:
+    latitude: 54.35
+    longitude: 10.15
+- tapOn: "START TRACKING"
+- runFlow: tracking-started.yaml

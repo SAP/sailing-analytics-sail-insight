@@ -23,3 +23,8 @@ if ! wait_http http://127.0.0.1:8081/status 120; then
 fi
 
 owned_process_status metro || die 'Metro failed; not using any other process.'
+# Bundle now, with the URL the app requests (DevServerHelper.kt): the first
+# bundle can take longer than a journey waits for the app.
+log 'Bundling the app'
+curl -fsS --max-time 600 -o /dev/null "http://127.0.0.1:8081/index.bundle?platform=android&dev=true&lazy=true&minify=false&app=$E2E_APP_ID&modulesOnly=false&runModule=true&excludeSource=true&sourcePaths=url-server" ||
+  die "The app does not bundle; see $E2E_ARTIFACTS_DIR/metro.log."

@@ -1,0 +1,31 @@
+# Competitor: losing the connection is shown and does not end tracking, nor does
+# leaving the app; tracking can be stopped once back online. (That positions reach
+# the server is checked by the regatta.)
+appId: ${APP_ID}
+onFlowComplete:
+  - runFlow: ../subflows/network-on.yaml
+---
+- evalScript: ${output.eventName = 'Offline ' + E2E_USERNAME + ' ' + Date.now()}
+- runFlow:
+    file: ../subflows/start-competitor-tracking.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+- setAirplaneMode: enabled
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    visible: "OFFLINE"
+    timeout: 15000
+- assertVisible: "STOP"
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "STOP"
+    timeout: 30000
+- takeScreenshot: tracking-offline
+- setAirplaneMode: disabled
+- extendedWaitUntil:
+    notVisible: "OFFLINE"
+    timeout: 30000
+- runFlow: ../subflows/stop-tracking.yaml

@@ -1,0 +1,37 @@
+# Competitor tracking → My Rank opens the leaderboard, which lists the
+# competitor and can switch its second column; leaving it keeps tracking.
+appId: ${APP_ID}
+---
+- evalScript: ${output.eventName = 'Board ' + E2E_USERNAME + ' ' + Date.now()}
+- runFlow:
+    file: ../subflows/start-competitor-tracking.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+- tapOn: "My Rank"
+- extendedWaitUntil:
+    visible: "My rank"
+    timeout: 30000
+- assertVisible: "(?i)leaderboard"
+- assertVisible: "Gap to leader\\s*"
+# The sailor's boat is listed.
+- extendedWaitUntil:
+    visible: ".*E2E Sailor.*"
+    timeout: 30000
+- takeScreenshot: leaderboard
+# The second column can show another measure.
+- tapOn: "Gap to leader\\s*"
+- extendedWaitUntil:
+    visible: "Average speed"
+    timeout: 10000
+- tapOn: "Average speed"
+- extendedWaitUntil:
+    visible: "Average speed\\s*"
+    timeout: 10000
+- assertNotVisible: "Gap to leader\\s*"
+- back
+- assertVisible: "STOP"
+- tapOn: "STOP"
+- tapOn: "YES"
+- extendedWaitUntil:
+    visible: "Welcome to\\s+Sail Insight"
+    timeout: 30000

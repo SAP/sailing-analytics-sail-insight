@@ -1,0 +1,23 @@
+# Archiving an event from the Events list removes it from the list.
+appId: ${APP_ID}
+---
+- evalScript: ${output.eventName = 'Archive ' + E2E_USERNAME + ' ' + Date.now()}
+- runFlow: ../subflows/login.yaml
+- runFlow:
+    file: ../subflows/create-event.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+- back
+- extendedWaitUntil:
+    visible: ${output.eventName}
+    timeout: 30000
+- swipe:
+    from: ${output.eventName}
+    direction: RIGHT
+- tapOn:
+    text: "Archive event"
+- extendedWaitUntil:
+    notVisible: ${output.eventName}
+    timeout: 15000
+- takeScreenshot: archive-event-archived
+

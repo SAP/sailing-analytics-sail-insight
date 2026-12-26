@@ -1,0 +1,38 @@
+# Login form feedback: empty fields and wrong credentials must be explained.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible:
+      text: "LOGIN"
+    timeout: 60000
+- tapOn:
+    text: "LOGIN"
+- extendedWaitUntil:
+    visible:
+      text: "LOGIN"
+    timeout: 30000
+- tapOn:
+    text: "LOGIN"
+    below: "Password"
+- assertVisible: "Please enter a user name"
+- assertVisible: "Please enter a password"
+
+- tapOn:
+    id: "e2e-login-username"
+- setClipboard: "nonexistent${E2E_USERNAME}"
+- pasteText
+- tapOn:
+    id: "e2e-login-password"
+- setClipboard: "wrong-password-1A!"
+- pasteText
+- hideKeyboard
+- tapOn:
+    text: "LOGIN"
+    below: "Password"
+- extendedWaitUntil:
+    visible: "The username or password you entered is incorrect"
+    timeout: 30000

@@ -1,0 +1,44 @@
+# Known bug: an archived event cannot be shown again, so archiving is irreversible.
+# Expected: archived events can be shown and unarchived. The app has no labels
+# for this yet; adjust the ones used here to the fix.
+appId: ${APP_ID}
+---
+- evalScript: ${output.eventName = 'Archive ' + E2E_USERNAME + ' ' + Date.now()}
+- runFlow: ../subflows/login.yaml
+- runFlow:
+    file: ../subflows/create-event.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+- back
+- extendedWaitUntil:
+    visible: ${output.eventName}
+    timeout: 30000
+- swipe:
+    from: ${output.eventName}
+    direction: RIGHT
+- tapOn:
+    text: "Archive event"
+- extendedWaitUntil:
+    notVisible: ${output.eventName}
+    timeout: 15000
+- takeScreenshot: archive-event-archived
+
+# Show archived events and bring it back.
+- scrollUntilVisible:
+    element:
+      text: "Show archived events"
+    direction: DOWN
+- tapOn: "Show archived events"
+- extendedWaitUntil:
+    visible: ${output.eventName}
+    timeout: 15000
+- swipe:
+    from: ${output.eventName}
+    direction: RIGHT
+- tapOn:
+    text: "Unarchive event"
+- tapOn: "Hide archived events"
+- extendedWaitUntil:
+    visible: ${output.eventName}
+    timeout: 15000
+- takeScreenshot: archive-event-restored

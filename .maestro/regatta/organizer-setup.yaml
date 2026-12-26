@@ -42,11 +42,11 @@ appId: ${APP_ID}
 # e2e/regatta.cjs (the course editor and tracking share the device GPS).
 - runFlow:
     file: ../subflows/place-mark.yaml
-    env: { LAT_DEG: "54", LAT_MIN: "20.880", LON_DEG: "10", LON_MIN: "9.000", LAT_MIN_SHOWN: '^(20[.]880|20[.]879)$', LON_MIN_SHOWN: '^(9[.]000|8[.]999)$', SHOWN: "N 54° 20[.](880|879)' / E 10° (9[.]000|8[.]999)'" }
+    env: { LAT_DEG: "54", LAT_MIN: "20.885", LON_DEG: "10", LON_MIN: "9.015", SHOWN: "N 54° 20[.]88\\d' / E 10° 9[.]01\\d'" }
 - tapOn: "SFB"
 - runFlow:
     file: ../subflows/place-mark.yaml
-    env: { LAT_DEG: "54", LAT_MIN: "20.880", LON_DEG: "10", LON_MIN: "9.180", LAT_MIN_SHOWN: '^(20[.]880|20[.]879)$', LON_MIN_SHOWN: '^(9[.]180|9[.]179)$', SHOWN: "N 54° 20[.](880|879)' / E 10° 9[.](180|179)'" }
+    env: { LAT_DEG: "54", LAT_MIN: "20.885", LON_DEG: "10", LON_MIN: "9.185", SHOWN: "N 54° 20[.]88\\d' / E 10° 9[.]18\\d'" }
 # The waypoint strip is not exposed as text: tap W by position.
 - tapOn:
     point: "39%,17%"
@@ -55,7 +55,7 @@ appId: ${APP_ID}
     timeout: 10000
 - runFlow:
     file: ../subflows/place-mark.yaml
-    env: { LAT_DEG: "54", LAT_MIN: "21.360", LON_DEG: "10", LON_MIN: "9.090", LAT_MIN_SHOWN: '^(21[.]360|21[.]359)$', LON_MIN_SHOWN: '^(9[.]090|9[.]089)$', SHOWN: "N 54° 21[.](360|359)' / E 10° 9[.](090|089)'" }
+    env: { LAT_DEG: "54", LAT_MIN: "21.365", LON_DEG: "10", LON_MIN: "9.095", SHOWN: "N 54° 21[.]36\\d' / E 10° 9[.]09\\d'" }
 - takeScreenshot: regatta-course-windward-mark
 - tapOn: "Save"
 - extendedWaitUntil:

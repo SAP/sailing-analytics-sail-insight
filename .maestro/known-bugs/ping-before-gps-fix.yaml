@@ -1,0 +1,38 @@
+# Known bug: pinging the position before the phone's first GPS fix stores an
+# empty position. Expected: the current position (54.35° N / 10.15° E).
+appId: ${APP_ID}
+---
+- evalScript: ${output.eventName = 'Course ' + E2E_USERNAME + ' ' + Date.now()}
+- clearState
+- runFlow: ../subflows/login.yaml
+- runFlow:
+    file: ../subflows/create-event.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+- setLocation:
+    latitude: 54.35
+    longitude: 10.15
+- tapOn: "DEFINE RACES"
+- extendedWaitUntil:
+    visible: "R1"
+    timeout: 30000
+- tapOn:
+    text: "Define Course"
+    index: 0
+- extendedWaitUntil:
+    visible: "Race Course"
+    timeout: 30000
+# Google Play services may ask to enable location accuracy on first use.
+- runFlow:
+    when:
+      visible: "Turn on"
+    commands:
+      - tapOn: "Turn on"
+- extendedWaitUntil:
+    visible: ".*Start/Finish Pin.*"
+    timeout: 30000
+- tapOn: "Location"
+- tapOn: "PING CURRENT POSITION"
+- extendedWaitUntil:
+    visible: "N 54° 21.000' / E 10° 9.000'"
+    timeout: 30000

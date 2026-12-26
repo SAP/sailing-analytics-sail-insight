@@ -1,0 +1,24 @@
+# Known bug: without camera permission the QR scanner is a dead end.
+# Expected: it offers the system settings. Adjust the label to the fix.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+      camera: deny
+- extendedWaitUntil:
+    visible:
+      text: "LOGIN"
+    timeout: 60000
+- tapOn: "SCAN A QR-CODE"
+- runFlow:
+    when:
+      visible: "Don.t allow"
+    commands:
+      - tapOn: "Don.t allow"
+- extendedWaitUntil:
+    visible:
+      text: "OPEN SETTINGS"
+    timeout: 15000
+- takeScreenshot: qr-scanner-permission-denied

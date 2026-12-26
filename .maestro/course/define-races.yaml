@@ -1,0 +1,34 @@
+# Organizer: create an event, then change the number of planned races.
+appId: ${APP_ID}
+---
+# Unique per run, so re-runs with the same account never collide.
+- evalScript: ${output.eventName = 'Races ' + E2E_USERNAME + ' ' + Date.now()}
+- runFlow: ../subflows/login.yaml
+- runFlow:
+    file: ../subflows/create-event.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+- tapOn: "DEFINE RACES"
+- extendedWaitUntil:
+    visible: "Race Overview"
+    timeout: 30000
+- assertVisible: "R1"
+- assertVisible: "R2"
+- assertVisible: "R3"
+
+# 3 -> 2: R3 is removed.
+- tapOn: "3"
+- tapOn: "2"
+- extendedWaitUntil:
+    notVisible: "R3"
+    timeout: 30000
+- assertVisible: "R2"
+- takeScreenshot: define-races-after-remove
+# 2 -> 4: R3 and R4 are added.
+- tapOn: "2"
+- tapOn: "4"
+- extendedWaitUntil:
+    visible: "R4"
+    timeout: 30000
+- assertVisible: "R3"
+- takeScreenshot: define-races-after-add

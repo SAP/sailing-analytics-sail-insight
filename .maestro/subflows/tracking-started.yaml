@@ -3,9 +3,13 @@
 # tracking screen.
 appId: ${APP_ID}
 ---
+- extendedWaitUntil:
+    visible: "OK|My Rank|Turn on"
+    timeout: 30000
+- copyTextFrom: "OK|My Rank|Turn on"
 - runFlow:
     when:
-      visible: "OK"
+      true: ${maestro.copiedText == 'OK'}
     commands:
       - tapOn: "OK"
 - extendedWaitUntil:

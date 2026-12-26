@@ -1,0 +1,20 @@
+# Account → FAQ's & Support: the FAQ and known issues screens open.
+# Their content is an external website and is not checked.
+appId: ${APP_ID}
+---
+- runFlow: ../subflows/login.yaml
+- tapOn:
+    text: "Account"
+- tapOn: "FAQ.S & SUPPORT"
+- assertVisible: "(?i)contact support"
+- tapOn: "(?i)frequently asked questions"
+- extendedWaitUntil:
+    notVisible: "(?i)contact support"
+    timeout: 10000
+- assertVisible: "(?i)frequently asked questions"
+- back
+- tapOn: "(?i)known issues"
+- extendedWaitUntil:
+    notVisible: "(?i)contact support"
+    timeout: 10000
+- assertVisible: "(?i)known issues"

@@ -1,0 +1,68 @@
+# Organizer: bind this phone as the tracker of the start/finish pin. The
+# Tracking tab then tracks the mark: start, stop (confirmed) and delete the
+# binding again, after which the normal tracking start screen returns.
+appId: ${APP_ID}
+# A failure must not leave the phone bound to the mark for the next journeys.
+onFlowComplete:
+  - clearState
+---
+- evalScript: ${output.eventName = 'Mark ' + E2E_USERNAME + ' ' + Date.now()}
+- runFlow: ../subflows/login.yaml
+- runFlow:
+    file: ../subflows/create-event.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+- setLocation:
+    latitude: 54.35
+    longitude: 10.15
+- tapOn: "DEFINE RACES"
+- extendedWaitUntil:
+    visible: "R1"
+    timeout: 30000
+- tapOn:
+    text: "Define Course"
+    index: 0
+- extendedWaitUntil:
+    visible: "Race Course"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Turn on"
+    commands:
+      - tapOn: "Turn on"
+- extendedWaitUntil:
+    visible: ".*Start/Finish Pin.*"
+    timeout: 30000
+# Mark properties are shared between events: the pin may already have a
+# position or (after an interrupted run) another phone as tracker.
+- tapOn: "Tracker"
+- extendedWaitUntil:
+    visible: "No Device Assigned|A Device is Tracking"
+    timeout: 10000
+- tapOn: "CHANGE TRACKING DEVICE"
+- extendedWaitUntil:
+    visible: "USE THIS DEVICE"
+    timeout: 30000
+- tapOn: "USE THIS DEVICE"
+- extendedWaitUntil:
+    visible: "Race Course"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "This Device is Tracking"
+    timeout: 30000
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Race Overview"
+    timeout: 30000
+# The "Course successfully saved" snackbar covers the tab bar.
+- extendedWaitUntil:
+    notVisible: "Course successfully saved"
+    timeout: 15000
+
+# The Tracking tab now belongs to the mark.
+- tapOn:
+    text: "Tracking"
+- runFlow:
+    file: ../subflows/track-mark.yaml
+    env:
+      MARK_NAME: "Start/Finish Pin"

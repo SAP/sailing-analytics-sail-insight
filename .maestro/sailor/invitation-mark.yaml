@@ -1,0 +1,43 @@
+# A helper opens the invitation in a mark's QR code (Bind with Tracker): their
+# phone, without an account, becomes the tracker of that mark, tracks it and is released again.
+appId: ${APP_ID}
+onFlowComplete:
+  - clearState
+---
+- evalScript: ${output.eventName = 'Buoy ' + E2E_USERNAME + ' ' + Date.now()}
+- runFlow: ../subflows/login.yaml
+- runFlow:
+    file: ../subflows/create-event.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+- tapOn: "DEFINE RACES"
+- tapOn:
+    text: "Define Course"
+    index: 0
+- runFlow:
+    when:
+      visible: "Turn on"
+    commands:
+      - tapOn: "Turn on"
+- extendedWaitUntil:
+    visible: ".*Start/Finish Pin.*"
+    timeout: 30000
+# Saving creates the marks of the event.
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "S-•-F"
+    timeout: 30000
+- runFlow:
+    file: ../subflows/open-invitation.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+      MARK_NAME: "Windward Mark"
+- assertVisible: ".*Windward Mark.*"
+- tapOn: "BIND WITH MARK"
+- setLocation:
+    latitude: 54.35
+    longitude: 10.15
+- runFlow:
+    file: ../subflows/track-mark.yaml
+    env:
+      MARK_NAME: "Windward Mark"

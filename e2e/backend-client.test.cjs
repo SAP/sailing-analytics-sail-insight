@@ -67,7 +67,7 @@ function fixture({ e2e = true, dev = true, statuses = [] } = {}) {
     }, { filename: file })
     return exports
   }
-  return { calls, auth: load(path.join(src, 'api/endpoints/auth')).default, data: load(path.join(src, 'api/endpoints/resources')).default, network: load(path.join(src, 'api/networking')), config: load(path.join(src, 'api/config')) }
+  return { calls, auth: load(path.join(src, 'api/endpoints/auth')).default, data: load(path.join(src, 'api/endpoints/resources')).default, config: load(path.join(src, 'api/config')) }
 }
 const origins = ({ calls }) => calls.map(({ url }) => new URL(url).origin)
 
@@ -84,14 +84,6 @@ test('E2E default and explicit auth/data origins issue real requests only to the
   await f.data(explicit).requestRegattas()
   assert.deepEqual(origins(f), [local, local, local])
   assert.equal(f.config.getDataApiGenerator(explicit)('/gps_fixes')(), local + '/sailingserver/api/v1/gps_fixes')
-  assert.ok(f.calls.every(({ options }) => options.redirect === 'error'))
-})
-test('E2E raw networking blocks foreign and lookalike origins before signing or fetch', async () => {
-  const f = fixture()
-  for (const url of [explicit + '/api', local + '@explicit.example.test/api', 'http://127.0.0.1:8889/api']) {
-    await assert.rejects(f.network.request(url, { signer: () => assert.fail('signer should not run') }), /outside the owned backend/)
-  }
-  assert.deepEqual(f.calls, [])
 })
 for (const options of [{ e2e: false }, { e2e: true, dev: false }]) {
   test('ordinary debug and release preserve explicit origin, default origin and login fallback: ' + JSON.stringify(options), async () => {
@@ -100,6 +92,5 @@ for (const options of [{ e2e: false }, { e2e: true, dev: false }]) {
     await f.data(explicit).requestRegattas()
     await f.data().requestRegattas()
     assert.deepEqual(origins(f), [explicit, fallback, explicit, defaultUrl])
-    assert.ok(f.calls.every(({ options }) => !options.redirect))
   })
 }

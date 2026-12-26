@@ -36,7 +36,6 @@ android {
     namespace "org.sailyachtresearch.sailinsight"
     defaultConfig {
         applicationId "org.sailyachtresearch.sailinsight"
-        buildConfigField "boolean", "SAIL_E2E", sailE2E.toString()
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 181

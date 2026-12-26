@@ -1,0 +1,34 @@
+# Known bug: a typed mark position drifts by 0.001' (22.500 becomes 22.499).
+# Expected: it stays digit-exact after leaving the field, saving and reopening.
+appId: ${APP_ID}
+---
+- runFlow: ../subflows/open-unsaved-windward-map.yaml
+- runFlow:
+    file: ../subflows/enter-map-coordinate.yaml
+    env: { LAT_DEG: "54", LAT_MIN: "22.500", LON_DEG: "10", LON_MIN: "12.000" }
+- takeScreenshot: exact-typed-position-after-blur
+- assertVisible:
+    id: 'e2e-latitude-minutes'
+    text: '^22[.]500$'
+- assertVisible:
+    id: 'e2e-longitude-minutes'
+    text: '^12[.]000$'
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "N 54° 22[.]500' / E 10° 12[.]000'"
+    timeout: 30000
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Race Overview"
+    timeout: 30000
+- tapOn:
+    text: "S-•-F"
+    index: 0
+- extendedWaitUntil:
+    visible: ".*Start/Finish Pin.*"
+    timeout: 30000
+- tapOn:
+    point: "39%,17%"
+- extendedWaitUntil:
+    visible: "N 54° 22[.]500' / E 10° 12[.]000'"
+    timeout: 10000

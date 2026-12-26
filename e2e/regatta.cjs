@@ -7,7 +7,7 @@
 // Uses the organizer's own account (the E2E run's account) and public REST endpoints only.
 
 const base = (process.env.E2E_BACKEND_URL || 'http://127.0.0.1:8888').replace(/\/$/, '')
-const scheme = process.env.E2E_APP_SCHEME || 'orgsailyachtresearchsailinsight'
+const scheme = 'orgsailyachtresearchsailinsight'
 
 const call = async (path, { token, method = 'GET', form } = {}) => {
   const headers = {}
@@ -127,7 +127,7 @@ const sailBoat = async (serial, speed, offset) => {
 
 const main = async () => {
   const [command, name, ...more] = process.argv.slice(2)
-  if (!name) throw new Error('Usage: regatta.cjs invite|verify|dump REGATTA_NAME | sail SERIAL:SPEED...')
+  if (!name) throw new Error('Usage: regatta.cjs invite|verify REGATTA_NAME | sail SERIAL:SPEED...')
   if (command === 'hold') {
     // Before tracking starts the device must already be near the course: the tracking
     // library rejects later fixes as a "teleport" from the emulator's default location.
@@ -148,12 +148,7 @@ const main = async () => {
   const token = await login()
   if (command === 'invite') console.log(inviteLink(await trackedEvent(token, name)))
   else if (command === 'verify') console.log(JSON.stringify(await verify(token, name), null, 2))
-  else if (command === 'dump') console.log(JSON.stringify(await leaderboard(token, name), null, 2))
   else throw new Error(`Unknown command ${command}`)
 }
 
-if (require.main === module) {
-  main().catch((error) => { console.error(`[e2e] regatta: ${error.message}`); process.exit(1) })
-}
-
-module.exports = { inviteLink }
+main().catch((error) => { console.error(`[e2e] regatta: ${error.message}`); process.exit(1) })

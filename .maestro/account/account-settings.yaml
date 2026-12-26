@@ -1,0 +1,69 @@
+# Account → Settings: the analytics and battery-saving switches keep their
+# state after an app restart.
+appId: ${APP_ID}
+---
+- runFlow: ../subflows/login.yaml
+- tapOn:
+    text: "Account"
+- tapOn: "SETTINGS"
+- extendedWaitUntil:
+    visible:
+      id: "e2e-bulk-gps-switch"
+    timeout: 10000
+- assertVisible:
+    id: "e2e-bulk-gps-switch"
+    checked: false
+- assertVisible:
+    id: "e2e-analytics-switch"
+    checked: false
+- tapOn:
+    id: "e2e-bulk-gps-switch"
+- tapOn:
+    id: "e2e-analytics-switch"
+- assertVisible:
+    id: "e2e-bulk-gps-switch"
+    checked: true
+- assertVisible:
+    id: "e2e-analytics-switch"
+    checked: true
+- takeScreenshot: app-settings-switched-on
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible:
+      text: "Account"
+    timeout: 60000
+- tapOn:
+    text: "Account"
+- tapOn: "SETTINGS"
+- assertVisible:
+    id: "e2e-bulk-gps-switch"
+    checked: true
+- assertVisible:
+    id: "e2e-analytics-switch"
+    checked: true
+# Both off again, as this journey found them.
+- tapOn:
+    id: "e2e-bulk-gps-switch"
+- tapOn:
+    id: "e2e-analytics-switch"
+- assertVisible:
+    id: "e2e-bulk-gps-switch"
+    checked: false
+- assertVisible:
+    id: "e2e-analytics-switch"
+    checked: false
+
+# The legal texts open in the browser.
+- tapOn: "(?i)terms and conditions"
+- extendedWaitUntil:
+    visible:
+      id: "com.android.chrome:id/.*"
+    timeout: 30000
+- launchApp:
+    stopApp: false
+- tapOn: "(?i)privacy policy"
+- extendedWaitUntil:
+    visible:
+      id: "com.android.chrome:id/.*"
+    timeout: 30000

@@ -10,7 +10,6 @@ import com.facebook.react.ReactPackage
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
 import com.facebook.react.defaults.DefaultReactNativeHost
 import io.branch.rnbranch.RNBranchModule
-import com.facebook.react.modules.network.NetworkingModule
 
 class MainApplication : Application(), ReactApplication {
 
@@ -28,13 +27,6 @@ class MainApplication : Application(), ReactApplication {
 
   override fun onCreate() {
     super.onCreate()
-    if (BuildConfig.DEBUG && BuildConfig.SAIL_E2E) {
-      // RN Android fetch does not enforce JS Request.redirect; prevent handing
-      // credentials to a different host if the disposable server redirects.
-      NetworkingModule.setCustomClientBuilder { builder ->
-        builder.followRedirects(false).followSslRedirects(false)
-      }
-    }
     loadReactNative(this)
 
     RNBranchModule.getAutoInstance(this)

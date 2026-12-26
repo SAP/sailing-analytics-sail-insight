@@ -54,6 +54,11 @@ E2E_APP_BACKEND_URL="http://10.0.2.2:$E2E_BACKEND_PORT"
 export E2E_BACKEND_URL E2E_BACKEND_PORT E2E_APP_BACKEND_URL E2E_BACKEND_IMAGE E2E_COMPOSE_PROJECT E2E_BACKEND_SERVER_NAME
 export E2E_ANDROID_API E2E_ANDROID_ABI E2E_ANDROID_TARGET E2E_MAESTRO_VERSION
 mkdir -p "$E2E_WORK_DIR" "$E2E_ARTIFACTS_DIR"
+# The run's account. android.sh sources this first, so all its steps share it.
+run_id="${E2E_RUN_TOKEN:-local}"
+export E2E_USERNAME="${E2E_USERNAME:-e2e${run_id:0:12}}"
+export E2E_EMAIL="${E2E_EMAIL:-$E2E_USERNAME@example.test}"
+export E2E_PASSWORD="${E2E_PASSWORD:-E2e-$(node -p 'require("crypto").randomBytes(12).toString("hex")')!Aa9}"
 
 # Use only the exact socket approved at run start. Commands never fall back
 # to the ambient Docker context (which may be changed between steps).
@@ -104,12 +109,6 @@ wait_http() {
 configure_android_serial() {
   require_avd "${E2E_ANDROID_SERIAL:-}"
   export ANDROID_SERIAL="$E2E_ANDROID_SERIAL"
-}
-
-has_android_device() {
-  local serial="${E2E_ANDROID_SERIAL:-${ANDROID_SERIAL:-}}"
-  [[ -n "$serial" ]] && command -v adb >/dev/null 2>&1 || return 1
-  [[ "$(run_with_timeout 5 adb -s "$serial" get-state 2>/dev/null)" == "device" ]]
 }
 
 wait_android_device() {

@@ -1,0 +1,82 @@
+# A sailor without an account opens an organizer's invitation link (what the
+# event's QR code contains), joins with a new boat and sees the event from
+# the sailor's side: event overview and read-only race overview.
+appId: ${APP_ID}
+onFlowComplete:
+  - clearState
+---
+- evalScript: ${output.eventName = 'Invite ' + E2E_USERNAME + ' ' + Date.now()}
+- runFlow: ../subflows/login.yaml
+- runFlow:
+    file: ../subflows/create-event.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+- runFlow:
+    file: ../subflows/open-invitation.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+      MARK_NAME: ""
+- assertVisible: ${output.eventName}
+- takeScreenshot: invitation-join
+- tapOn: "JOIN RACE"
+- runFlow:
+    file: ../subflows/register-boat.yaml
+    env:
+      COMPETITOR_NAME: "Invited Sailor"
+      SAIL_NUMBER: "SWE 7"
+- extendedWaitUntil:
+    visible: "Welcome to\\s+Sail Insight"
+    timeout: 60000
+# The joined event is listed and opens in the sailor's (read-only) view.
+- tapOn:
+    text: "Events"
+- extendedWaitUntil:
+    visible: ${output.eventName}
+    timeout: 30000
+- tapOn: ${output.eventName}
+- extendedWaitUntil:
+    visible: "Event Overview"
+    timeout: 30000
+- assertNotVisible: "DEFINE RACES"
+- scrollUntilVisible:
+    element: ".*Invited Sailor.*"
+    direction: DOWN
+    centerElement: true
+- scrollUntilVisible:
+    element: "(?i)see races & scoring"
+    direction: UP
+- tapOn: "(?i)see races & scoring"
+- extendedWaitUntil:
+    visible: "R1"
+    timeout: 30000
+- assertNotVisible: "Set Time"
+- takeScreenshot: invitation-sailor-race-overview
+
+# Opening the invitation again tells that this phone has already joined.
+- stopApp
+- openLink: ${output.inviteLink}
+- extendedWaitUntil:
+    visible: "You are already registered for this regatta.*"
+    timeout: 60000
+- back
+
+# Creating an event needs an account: the guest is asked to register.
+- tapOn:
+    text: "Events"
+- tapOn: "CREATE A NEW EVENT"
+- extendedWaitUntil:
+    visible:
+      id: "e2e-register-username"
+    timeout: 10000
+- back
+# The guest logs in from the Account tab instead.
+- tapOn:
+    text: "Account"
+- tapOn: "REGISTER"
+- tapOn: "Login. I already have an account.*"
+- runFlow: ../subflows/fill-login.yaml
+- tapOn:
+    text: "Account"
+- extendedWaitUntil:
+    visible: ${E2E_USERNAME}
+    timeout: 30000

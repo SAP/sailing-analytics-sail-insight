@@ -63,8 +63,8 @@ if (require.main === module) {
     baseUrl: process.env.E2E_BACKEND_URL || 'http://127.0.0.1:8888',
     serverName: process.env.E2E_BACKEND_SERVER_NAME || 'sail-insight-e2e',
     // Built-in account of a freshly initialized, disposable E2E database.
-    adminUser: process.env.E2E_BACKEND_ADMIN_USER || 'admin',
-    adminPassword: process.env.E2E_BACKEND_ADMIN_PASSWORD || 'admin',
+    adminUser: 'admin',
+    adminPassword: 'admin',
     log: (message) => console.log(`[e2e] ${message}`),
   }).catch((error) => {
     console.error(`[e2e] ERROR: backend provisioning failed: ${error.message}`)

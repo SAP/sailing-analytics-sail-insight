@@ -1,26 +1,33 @@
-# Creates an event (name EVENT_NAME, venue Kiel, Laser 2, 3 races) and ends on
-# the organizer's Event Overview. Requires a provisioned backend (e2e/backend.sh).
+# Creates the event EVENT_NAME on the server (see create-event.js) and opens it.
+# Ends on the organizer's Event Overview. Creating events in the app is tested by
+# the create-event-* journeys.
 appId: ${APP_ID}
 ---
-- runFlow:
-    file: open-create-event.yaml
+- runScript:
+    file: create-event.js
     env:
-      VENUE: "Kiel"
-- scrollUntilVisible:
-    element:
-      id: "e2e-event-name"
-    direction: UP
+      EVENT_NAME: ${EVENT_NAME}
+# An empty Events list cannot be pulled to refresh; logging in loads it.
+- runFlow:
+    when:
+      true: ${output.firstEvent}
+    commands:
+      - clearState
+      - runFlow: login.yaml
 - tapOn:
-    id: "e2e-event-name"
-- inputText: ${EVENT_NAME}
-- hideKeyboard
-- scrollUntilVisible:
-    element:
-      text: "CREATE"
-    direction: DOWN
-- tapOn:
-    text: "CREATE"
+    text: "Events"
+# Pull to refresh until it is listed; the newest event is on top.
+- repeat:
+    times: 5
+    while:
+      notVisible: ${EVENT_NAME}
+    commands:
+      - swipe:
+          start: "50%,40%"
+          end: "50%,80%"
+          duration: 1000
+      - waitForAnimationToEnd
+- tapOn: ${EVENT_NAME}
 - extendedWaitUntil:
     visible: "Event Overview"
     timeout: 60000
-- assertVisible: ${EVENT_NAME}

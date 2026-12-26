@@ -1,0 +1,20 @@
+# Competitor: join the own event, start tracking, see live values, stop.
+appId: ${APP_ID}
+---
+- evalScript: ${output.eventName = 'Track ' + E2E_USERNAME + ' ' + Date.now()}
+- runFlow:
+    file: ../subflows/start-competitor-tracking.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+- assertVisible: "STOP"
+# Live values are shown.
+- extendedWaitUntil:
+    visible: '(?i)GPS accuracy,\s*[0-9]+(?:\.[0-9]+)?\s*M'
+    timeout: 30000
+- takeScreenshot: competitor-tracking-running
+- tapOn: "STOP"
+- assertVisible: "Do you really want to stop tracking?"
+- tapOn: "YES"
+- extendedWaitUntil:
+    visible: "Welcome to\\s+Sail Insight"
+    timeout: 30000

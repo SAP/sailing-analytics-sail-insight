@@ -1,0 +1,91 @@
+# Organizer: a course with a gate and a mark under their own names and a finish line
+# that is not the start line; all survive saving and reopening.
+appId: ${APP_ID}
+---
+- evalScript: ${output.eventName = 'Gate ' + E2E_USERNAME + ' ' + Date.now()}
+- runFlow: ../subflows/login.yaml
+- runFlow:
+    file: ../subflows/create-event.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+- tapOn: "DEFINE RACES"
+- tapOn:
+    text: "Define Course"
+    index: 0
+- runFlow:
+    when:
+      visible: "Turn on"
+    commands:
+      - tapOn: "Turn on"
+- extendedWaitUntil:
+    visible: ".*Start/Finish Pin.*"
+    timeout: 30000
+# + after W → Create New → gate (icons are not exposed as text).
+- tapOn:
+    point: "53%,17%"
+- extendedWaitUntil:
+    visible: "Create New"
+    timeout: 10000
+- tapOn:
+    point: "84%,59%"
+- extendedWaitUntil:
+    visible: "[(]NG[)] New Gate"
+    timeout: 10000
+- assertVisible: "Defining Gate Marks"
+- assertVisible: "GM1"
+- assertVisible: "GM2"
+- tapOn: "(NG) New Gate"
+- tapOn: "New Gate"
+- eraseText: 20
+- inputText: "Bottom Gate"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "[(]NG[)] Bottom Gate"
+    timeout: 10000
+# The pen next to the gate's first mark renames that mark.
+- tapOn:
+    point: "91%,55%"
+- tapOn: "Gate Mark 1"
+- eraseText: 20
+- inputText: "Red Buoy"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "[(]GM1[)] Red Buoy"
+    timeout: 10000
+- takeScreenshot: course-gate
+# Start → untick "Start and finish are the same": each line gets its own marks.
+- tapOn:
+    point: "16%,17%"
+- extendedWaitUntil:
+    visible: "Start and finish are the same"
+    timeout: 10000
+- tapOn:
+    point: "28%,24%"
+- extendedWaitUntil:
+    visible: ".*Start Pin"
+    timeout: 10000
+- tapOn:
+    point: "92%,17%"
+- extendedWaitUntil:
+    visible: ".*Finish Pin"
+    timeout: 10000
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Race Overview"
+    timeout: 30000
+- tapOn:
+    text: "S-•-.*-F"
+    index: 0
+- extendedWaitUntil:
+    visible: "Race Course"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: ".*Start Pin"
+    timeout: 10000
+- tapOn:
+    point: "53%,17%"
+- extendedWaitUntil:
+    visible: ".*Bottom Gate"
+    timeout: 10000
+- assertVisible: "[(]GM1[)] Red Buoy"
+- takeScreenshot: course-gate-reopened

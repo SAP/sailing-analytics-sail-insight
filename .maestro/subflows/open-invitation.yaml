@@ -1,0 +1,23 @@
+# Opens the invitation link of EVENT_NAME (what the event's QR code contains; with a
+# non-empty MARK_NAME, that mark's QR code)
+# on a fresh, logged-out installation. Ends on the join screen.
+appId: ${APP_ID}
+---
+- runScript:
+    file: invite-link.js
+    env:
+      EVENT_NAME: ${EVENT_NAME}
+      MARK_NAME: ${MARK_NAME}
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible:
+      text: "LOGIN"
+    timeout: 60000
+- stopApp
+- openLink: ${output.inviteLink}
+- extendedWaitUntil:
+    visible: "JOIN RACE|BIND WITH MARK"
+    timeout: 60000

@@ -1,0 +1,60 @@
+# Account → My boats: add a boat, rename it, then delete it.
+appId: ${APP_ID}
+---
+- evalScript: ${output.boat = 'Boat ' + Date.now()}
+- evalScript: ${output.sail = 'GER ' + Date.now() % 100000}
+- runFlow: ../subflows/login.yaml
+- runFlow:
+    file: ../subflows/add-boat.yaml
+    env:
+      BOAT_NAME: ${output.boat}
+      SAIL_NUMBER: ${output.sail}
+- takeScreenshot: my-boats-added
+
+# Open the row by its sail number: the NEW BOAT button covers the name.
+- tapOn: ${output.sail}
+- extendedWaitUntil:
+    visible:
+      id: "e2e-boat-competitor-name"
+      text: ${output.boat}
+    timeout: 10000
+- tapOn:
+    id: "e2e-boat-competitor-name"
+- eraseText: 30
+- inputText: "New ${output.boat}"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "SAVE"
+    direction: DOWN
+- tapOn:
+    text: "SAVE"
+- extendedWaitUntil:
+    visible: "NEW BOAT"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "New ${output.boat}"
+    direction: DOWN
+- assertNotVisible: ${output.boat}
+- swipe:
+    start: "50%,65%"
+    end: "50%,8%"
+
+# Delete it: the boat must really be gone.
+- tapOn: ${output.sail}
+- extendedWaitUntil:
+    visible:
+      id: "e2e-boat-competitor-name"
+      text: "New ${output.boat}"
+    timeout: 10000
+- tapOn: "Delete"
+- tapOn: "OK"
+- extendedWaitUntil:
+    visible: "NEW BOAT"
+    timeout: 30000
+- swipe:
+    start: "50%,65%"
+    end: "50%,8%"
+- assertVisible: "NEW BOAT"
+- assertNotVisible: ".*${output.boat}"
+- takeScreenshot: my-boats-after-delete

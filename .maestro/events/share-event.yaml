@@ -1,0 +1,28 @@
+# Organizer: SHARE EVENT hands the event's SAP Sailing Analytics link to another
+# app and opens the overall leaderboard. (INVITE COMPETITORS is not tapped: it
+# creates a link at the production Branch.io service.)
+appId: ${APP_ID}
+---
+- evalScript: ${output.eventName = 'Share ' + E2E_USERNAME + ' ' + Date.now()}
+- runFlow: ../subflows/login.yaml
+- runFlow:
+    file: ../subflows/create-event.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+- scrollUntilVisible:
+    element: "SHARE EVENT"
+    direction: DOWN
+    centerElement: true
+- tapOn: "SHARE EVENT"
+- tapOn: "Share SAP Sailing Analytics Link"
+- extendedWaitUntil:
+    visible: "(?s).*Check out the following regatta:.*${output.eventName}.*"
+    timeout: 15000
+- back
+- tapOn: "SHARE EVENT"
+- tapOn: "Visit Overall Leaderboard"
+# It opens in the browser (the page itself is the server's, not the app's).
+- extendedWaitUntil:
+    visible:
+      id: "com.android.chrome:id/.*"
+    timeout: 30000

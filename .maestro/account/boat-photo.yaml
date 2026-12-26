@@ -1,0 +1,77 @@
+# Account → My boats: give a boat a photo from the phone's gallery, crop and
+# save it, then remove it.
+appId: ${APP_ID}
+---
+- addMedia:
+    - "boat-photo.jpg"
+- evalScript: ${output.boat = 'Photo ' + Date.now()}
+- evalScript: ${output.sail = 'P ' + Date.now() % 100000}
+- runFlow: ../subflows/login.yaml
+- runFlow:
+    file: ../subflows/add-boat.yaml
+    env:
+      BOAT_NAME: ${output.boat}
+      SAIL_NUMBER: ${output.sail}
+- tapOn: ${output.sail}
+- extendedWaitUntil:
+    visible:
+      id: "e2e-boat-competitor-name"
+      text: ${output.boat}
+    timeout: 10000
+# The camera button has no text or label.
+- tapOn:
+    point: "90%,38%"
+- tapOn: "Open photos"
+- tapOn:
+    text: "Photo taken on.*"
+    index: 0
+- tapOn: "Crop"
+- extendedWaitUntil:
+    visible:
+      id: "e2e-boat-competitor-name"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      text: "SAVE"
+    direction: DOWN
+- tapOn:
+    text: "SAVE"
+- extendedWaitUntil:
+    visible: "NEW BOAT"
+    timeout: 60000
+- runScript:
+    file: ../subflows/boat-has-photo.js
+    env:
+      BOAT_NAME: ${output.boat}
+      EXPECTED: "yes"
+- scrollUntilVisible:
+    element: ${output.boat}
+    direction: DOWN
+- scroll
+- waitForAnimationToEnd
+- takeScreenshot: boat-photo
+
+# Remove the photo again.
+- tapOn: ${output.sail}
+- extendedWaitUntil:
+    visible:
+      id: "e2e-boat-competitor-name"
+      text: ${output.boat}
+    timeout: 10000
+- tapOn:
+    point: "90%,38%"
+- tapOn: "Clear photo"
+- scrollUntilVisible:
+    element:
+      text: "SAVE"
+    direction: DOWN
+- tapOn:
+    text: "SAVE"
+- extendedWaitUntil:
+    visible: "NEW BOAT"
+    timeout: 60000
+- runScript:
+    file: ../subflows/boat-has-photo.js
+    env:
+      BOAT_NAME: ${output.boat}
+      EXPECTED: "no"

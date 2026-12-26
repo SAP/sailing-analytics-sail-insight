@@ -59,8 +59,8 @@ export E2E_ANDROID_SERIAL="emulator-$port" ANDROID_SERIAL="emulator-$port"
 # Disable Vulkan: SwiftShader Vulkan can fail allocating color buffers on macOS.
 opts=(-adb-path "$(command -v adb)" -memory 4096 -avd "$avd" -port "$port" -no-snapshot -no-boot-anim -no-audio -gpu "${E2E_EMULATOR_GPU:-swiftshader_indirect}" -feature -Vulkan -camera-back none -camera-front none)
 [[ "${E2E_HEADLESS:-0}" != "1" ]] || opts+=(-no-window)
-# On failure/signals stop only the process this invocation started. A successful
-# standalone startup deliberately leaves it alive for run-on-device.sh.
+# On failure/signals stop only the process this invocation started. On success
+# it stays alive for run-on-device.sh; cleanup.sh stops it.
 cleanup_failed_start() { local status=$?; if (( status != 0 )); then stop_owned_process "$process"; fi; }
 trap cleanup_failed_start EXIT
 trap 'exit 130' INT
@@ -74,6 +74,13 @@ printf '%s\n' "$slot" >"$E2E_WORK_DIR/$E2E_ANDROID_SERIAL.owner"
 require_avd "$E2E_ANDROID_SERIAL"
 wait_android_boot "${E2E_BOOT_WAIT_SECONDS:-240}" "$process" || die "Android emulator exited or did not finish booting; see $E2E_ARTIFACTS_DIR/emulator-$slot.log."
 require_avd "$E2E_ANDROID_SERIAL"
+# On a busy host a system dialog ("System UI isn't responding") covers the app.
+adb -s "$E2E_ANDROID_SERIAL" shell settings put global hide_error_dialogs 1
+# A fresh Google Play image updates Play services from the Play Store in the
+# background; installing that update kills every app bound to it mid-journey.
+# Disable the store right after boot, before it starts the download.
+adb -s "$E2E_ANDROID_SERIAL" shell pm disable-user --user 0 com.android.vending >/dev/null ||
+  log 'Play Store not present on this image; no background updates to stop.'
 printf '%s\n' "$E2E_ANDROID_SERIAL" >"$E2E_WORK_DIR/android-$slot.serial"
 adb -s "$E2E_ANDROID_SERIAL" shell settings put global window_animation_scale 0 || true
 adb -s "$E2E_ANDROID_SERIAL" shell settings put global transition_animation_scale 0 || true

@@ -1,0 +1,116 @@
+# Organizer course editor beyond pinging: type a valid mark position by hand,
+# add a mark and delete it again, change the rounding direction and copy the
+# course to the next races. The
+# position and the marks survive saving and reopening. The position is compared to 0.01' (18 m);
+# known-bugs/exact-typed-position.yaml checks every digit.
+appId: ${APP_ID}
+---
+- runFlow: ../subflows/open-unsaved-windward-map.yaml
+# A valid position is taken over.
+- runFlow:
+    file: ../subflows/enter-map-coordinate.yaml
+    env: { LAT_DEG: "54", LAT_MIN: "22.555", LON_DEG: "10", LON_MIN: "12.555" }
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "N 54° 22[.]55\\d' / E 10° 12[.]55\\d'"
+    timeout: 30000
+- copyTextFrom: "N 54° .*"
+- evalScript: ${output.savedPosition = maestro.copiedText}
+- takeScreenshot: course-manual-position-saved
+
+# Add a mark: + after W → Leeward Mark. The course has two marks after saving.
+- tapOn:
+    point: "53%,17%"
+- tapOn: "(L) Leeward Mark"
+- extendedWaitUntil:
+    visible: "Delete this Mark from Course"
+    timeout: 10000
+- takeScreenshot: course-mark-added
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Race Overview"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "S-•-•-F"
+    timeout: 30000
+
+# Reopen, delete the leeward mark again: back to one mark.
+- tapOn:
+    text: "S-•-•-F"
+    index: 0
+- extendedWaitUntil:
+    visible: ".*Start/Finish Pin.*"
+    timeout: 30000
+# The reopened windward mark still has the position it was saved with.
+- tapOn:
+    point: "39%,17%"
+- extendedWaitUntil:
+    visible: ".*Windward.*"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: ${output.savedPosition}
+    timeout: 10000
+- takeScreenshot: course-manual-position-reopened
+# With W selected the strip is Start, W, +, L, Finish.
+- tapOn:
+    point: "68%,17%"
+- extendedWaitUntil:
+    visible: ".*Leeward Mark.*"
+    timeout: 10000
+- tapOn: "Delete this Mark from Course"
+- assertNotVisible: ".*Leeward Mark.*"
+- tapOn: "Save"
+# Following races already have a course: the app asks before overwriting them.
+- extendedWaitUntil:
+    visible: "Do you want to overwrite the next courses?"
+    timeout: 30000
+- takeScreenshot: course-copy-question
+- tapOn: "CANCEL"
+- extendedWaitUntil:
+    visible: "Race Overview"
+    timeout: 30000
+# R1 has one mark again, R2 keeps its two.
+- extendedWaitUntil:
+    visible:
+      text: "S-•-F"
+      index: 0
+    timeout: 30000
+- assertVisible: "S-•-•-F"
+
+# Change the rounding direction and this time copy the course to R2 and R3.
+- tapOn:
+    text: "S-•-F"
+    index: 0
+- extendedWaitUntil:
+    visible: ".*Start/Finish Pin.*"
+    timeout: 30000
+- tapOn:
+    point: "39%,17%"
+- extendedWaitUntil:
+    visible: "Rounding direction"
+    timeout: 10000
+- tapOn:
+    point: "68%,38%"
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Do you want to overwrite the next courses?"
+    timeout: 30000
+- tapOn: "CONFIRM"
+- extendedWaitUntil:
+    notVisible: "S-•-•-F"
+    timeout: 30000
+- assertVisible:
+    text: "S-•-F"
+    index: 2
+# The new direction reached the server, for the copy too.
+- repeat:
+    times: 10
+    while:
+      true: ${output.rounding != 'Starboard'}
+    commands:
+      - runScript:
+          file: ../subflows/course-rounding.js
+          env:
+            EVENT_NAME: ${output.eventName}
+            RACE: R2
+- assertTrue: ${output.rounding == 'Starboard'}

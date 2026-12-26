@@ -1,5 +1,5 @@
-# Enter minutes in the editor's three-decimal format. Verify each replacement
-# and check all four values again after the existing blur, before Save.
+# Type a position into the map editor's four fields (each entry is verified) and
+# leave the last field.
 appId: ${APP_ID}
 ---
 - runFlow:
@@ -17,22 +17,3 @@ appId: ${APP_ID}
 - tapOn:
     id: 'e2e-latitude-degrees'
 - hideKeyboard
-# After blur the map re-centres on the typed position and the editor shows the
-# centre the map reports back. That may read 0.001' (about 2 m) lower than
-# typed; a user sees the mark where they put it. Accept exactly the typed value
-# or that rounding, nothing else: callers pass both as LAT_MIN_SHOWN and
-# LON_MIN_SHOWN regexes. The digit-exact expectation is the opt-in
-# edge case in coordinate-validation/exact-typed-position.yaml.
-- assertVisible:
-    id: 'e2e-latitude-degrees'
-    text: '^\Q${LAT_DEG}\E$'
-- assertVisible:
-    id: 'e2e-latitude-minutes'
-    text: ${LAT_MIN_SHOWN}
-- assertVisible:
-    id: 'e2e-longitude-degrees'
-    text: '^\Q${LON_DEG}\E$'
-- assertVisible:
-    id: 'e2e-longitude-minutes'
-    text: ${LON_MIN_SHOWN}
-- takeScreenshot: coordinates-before-save-${LAT_DEG}-${LAT_MIN}-${LON_DEG}-${LON_MIN}

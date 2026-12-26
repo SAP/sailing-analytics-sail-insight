@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-e2e-${{ github.event.pull_request.number || github.ref }}
+  group: android-e2e-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
@@ -36,9 +36,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [journeys, regatta]
+        suite: [account, events, course, sailor, known-bugs, regatta]
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 90
     env:
       E2E_ANDROID_API: "36"
       E2E_ANDROID_ABI: x86_64
@@ -97,6 +97,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: android-e2e-${{ matrix.suite }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: e2e/artifacts
+          # Only reviewed evidence. Command traces, logs and automatic screenshots
+          # stay behind: they contain credentials and invitation links/QR codes.
+          path: |
+            e2e/artifacts/**/maestro-junit.xml
+            e2e/artifacts/**/takeScreenshot/*.png
+            e2e/artifacts/**/server-result.json
           if-no-files-found: ignore
           retention-days: 14

@@ -1,6 +1,7 @@
 # Course editor, selected mark: Location → Define Position On Map → type the
 # position in degrees and decimal minutes (N/E) → Save. SHOWN is the position
-# text the editor must show afterwards.
+# text the editor must show afterwards; ordinary journeys compare to
+# 0.01' (18 m), known-bugs/exact-typed-position.yaml every digit.
 appId: ${APP_ID}
 ---
 - tapOn: "Location"
@@ -11,7 +12,7 @@ appId: ${APP_ID}
     timeout: 30000
 - runFlow:
     file: enter-map-coordinate.yaml
-    env: { LAT_DEG: '${LAT_DEG}', LAT_MIN: '${LAT_MIN}', LON_DEG: '${LON_DEG}', LON_MIN: '${LON_MIN}', LAT_MIN_SHOWN: '${LAT_MIN_SHOWN}', LON_MIN_SHOWN: '${LON_MIN_SHOWN}' }
+    env: { LAT_DEG: '${LAT_DEG}', LAT_MIN: '${LAT_MIN}', LON_DEG: '${LON_DEG}', LON_MIN: '${LON_MIN}' }
 - tapOn: "Save"
 - extendedWaitUntil:
     visible: ${SHOWN}

@@ -1,0 +1,14 @@
+# Known bug: an impossible latitude (91° N) silently becomes 85° 3.031′.
+# Expected: it is not accepted: Save leaves the editor open.
+appId: ${APP_ID}
+---
+- runFlow: ../subflows/open-unsaved-windward-map.yaml
+- runFlow:
+    file: ../subflows/replace-coordinate-field.yaml
+    env: { FIELD_ID: 'e2e-latitude-degrees', FIELD_VALUE: '91' }
+- tapOn:
+    id: "e2e-latitude-minutes"
+- tapOn: "Save"
+- waitForAnimationToEnd
+- assertVisible:
+    id: "e2e-latitude-degrees"

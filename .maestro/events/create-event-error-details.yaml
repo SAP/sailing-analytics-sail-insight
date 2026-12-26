@@ -1,0 +1,40 @@
+# Creating an event whose name is already taken is rejected and explained.
+appId: ${APP_ID}
+---
+# Unique per run, so re-runs with the same account never collide.
+- evalScript: ${output.eventName = 'Duplicate ' + Date.now()}
+- runFlow: ../subflows/login.yaml
+- runFlow:
+    file: ../subflows/create-event.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+- back
+- runFlow:
+    file: ../subflows/open-create-event.yaml
+    env:
+      VENUE: "Kiel"
+- scrollUntilVisible:
+    element:
+      id: "e2e-event-name"
+    direction: UP
+- tapOn:
+    id: "e2e-event-name"
+- inputText: ${output.eventName}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "CREATE"
+    direction: DOWN
+- tapOn:
+    text: "CREATE"
+# The API error is rendered below the button, outside the initial viewport.
+- scrollUntilVisible:
+    element:
+      text: ".*already exists.*"
+    direction: DOWN
+    timeout: 30000
+- extendedWaitUntil:
+    visible: ".*already exists.*"
+    timeout: 30000
+- assertNotVisible: ".*Oops.*"
+- takeScreenshot: create-event-duplicate-normal-user

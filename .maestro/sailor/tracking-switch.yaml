@@ -1,0 +1,63 @@
+# A sailor in two events: the Tracking tab's START TRACKING lists both; start
+# tracking the first from that list, then the second from its overview.
+appId: ${APP_ID}
+---
+- evalScript: ${output.first = 'SwitchA ' + Date.now()}
+- evalScript: ${output.second = 'SwitchB ' + Date.now()}
+- runFlow: ../subflows/login.yaml
+- runFlow:
+    file: ../subflows/create-event.yaml
+    env:
+      EVENT_NAME: ${output.first}
+- runFlow:
+    file: ../subflows/join-as-competitor.yaml
+    env:
+      COMPETITOR_NAME: "Switch Sailor"
+      SAIL_NUMBER: "GER 99"
+- tapOn:
+    text: "Events"
+- runFlow:
+    file: ../subflows/create-event.yaml
+    env:
+      EVENT_NAME: ${output.second}
+- runFlow:
+    file: ../subflows/join-as-competitor.yaml
+    env:
+      COMPETITOR_NAME: "Switch Sailor"
+      SAIL_NUMBER: "GER 99"
+
+# Tracking tab → START TRACKING lists the events to track.
+- setLocation:
+    latitude: 54.35
+    longitude: 10.15
+- tapOn:
+    text: "Tracking"
+- tapOn: "START TRACKING"
+- extendedWaitUntil:
+    visible: "(?i)for which event.*"
+    timeout: 30000
+- takeScreenshot: tracking-event-list
+- tapOn: ${output.first}
+- runFlow: ../subflows/tracking-started.yaml
+
+- tapOn:
+    text: "Events"
+- tapOn: ${output.second}
+- extendedWaitUntil:
+    visible: "Event Overview"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "START TRACKING"
+    direction: DOWN
+    centerElement: true
+- tapOn: "START TRACKING"
+- runFlow: ../subflows/tracking-started.yaml
+# The tracked event is the second one now: its overview offers no start.
+- tapOn:
+    text: "Events"
+- scrollUntilVisible:
+    element: "VIEW TRACKING"
+    direction: DOWN
+- tapOn:
+    text: "Tracking"
+- runFlow: ../subflows/stop-tracking.yaml

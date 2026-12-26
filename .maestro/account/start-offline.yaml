@@ -1,0 +1,33 @@
+# First start without a connection: registering, scanning and logging in are
+# answered with a message. Once the phone is online, the login form opens.
+appId: ${APP_ID}
+onFlowComplete:
+  - runFlow: ../subflows/network-on.yaml
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible: "LOGIN"
+    timeout: 60000
+- setAirplaneMode: enabled
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn: "REGISTER"
+- assertVisible: "No Connectivity"
+- tapOn: "OK"
+- tapOn: "SCAN A QR-CODE"
+- assertVisible: "No Connectivity"
+- tapOn: "OK"
+- tapOn: "LOGIN"
+- assertVisible: "No Connectivity"
+- tapOn: "OK"
+- setAirplaneMode: disabled
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn: "LOGIN"
+- extendedWaitUntil:
+    visible:
+      id: "e2e-login-username"
+    timeout: 10000

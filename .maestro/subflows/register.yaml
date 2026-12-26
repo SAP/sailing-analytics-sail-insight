@@ -1,0 +1,35 @@
+# From the start screen: register USERNAME / EMAIL. Registration logs in and
+# ends on the optional first-boat onboarding.
+appId: ${APP_ID}
+---
+- tapOn:
+    text: "REGISTER"
+- extendedWaitUntil:
+    visible:
+      id: "e2e-register-username"
+    timeout: 30000
+- tapOn:
+    id: "e2e-register-username"
+# Paste atomically: fast key events can race controlled Redux form updates.
+- setClipboard: ${USERNAME}
+- pasteText
+- tapOn:
+    id: "e2e-register-password"
+- setClipboard: ${E2E_PASSWORD}
+- pasteText
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "e2e-register-email"
+    direction: DOWN
+- tapOn:
+    id: "e2e-register-email"
+- setClipboard: ${EMAIL}
+- pasteText
+- hideKeyboard
+- tapOn:
+    text: "REGISTER"
+- extendedWaitUntil:
+    visible:
+      text: "Skip"
+    timeout: 60000

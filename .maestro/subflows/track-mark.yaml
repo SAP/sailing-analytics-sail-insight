@@ -1,0 +1,40 @@
+# Tracking tab of a phone bound to the mark MARK_NAME: start tracking, stop
+# (confirmed) and delete the binding, after which the normal start screen returns.
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible: "(?i)start tracking"
+    timeout: 30000
+- assertVisible: ".*${MARK_NAME}.*"
+- tapOn: "(?i)start tracking"
+- runFlow:
+    when:
+      visible: "OK"
+    commands:
+      - tapOn: "OK"
+# On a fresh AVD the location-accuracy prompt can first appear here, not
+# when the course screen opens. Wait for either outcome before checking it.
+- extendedWaitUntil:
+    visible: "(?i)stop tracking|Turn on"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Turn on"
+    commands:
+      - tapOn: "Turn on"
+- extendedWaitUntil:
+    visible: "(?i)stop tracking"
+    timeout: 30000
+- takeScreenshot: mark-tracking-running
+- tapOn: "(?i)stop tracking"
+- assertVisible: "Do you really want to stop tracking?"
+- tapOn: "YES"
+- extendedWaitUntil:
+    visible: "(?i)start tracking"
+    timeout: 30000
+- tapOn: "Delete binding with this device"
+- assertVisible: "Do you really want to delete the binding?"
+- tapOn: "YES"
+- extendedWaitUntil:
+    visible: "Welcome to\\s+Sail Insight"
+    timeout: 30000

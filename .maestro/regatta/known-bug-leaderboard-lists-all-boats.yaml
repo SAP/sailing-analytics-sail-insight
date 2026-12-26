@@ -1,0 +1,20 @@
+# Known bug, device A after R1: the leaderboard opened right after the Tracking
+# screen refreshed the rank lists only the own boat until it is reopened.
+# Expected: it lists both boats.
+appId: ${APP_ID}
+# Return to the Tracking screen even when the check fails, so the
+# results flow starts where it normally does.
+onFlowComplete:
+  - runFlow:
+      when:
+        visible: "Leaderboard"
+      commands:
+        - back
+---
+- assertVisible: "My Rank"
+- tapOn: "My Rank"
+- extendedWaitUntil:
+    visible: ".*Guest Boat.*"
+    timeout: 60000
+- assertVisible: ".*Organizer Boat.*"
+- takeScreenshot: regatta-leaderboard-all-boats

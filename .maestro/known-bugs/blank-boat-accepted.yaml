@@ -1,0 +1,31 @@
+# Known bug: a boat whose name and sail number are only spaces is accepted and
+# shows up as an empty row. Expected: "Field is required.", like for empty fields.
+# A guest has no boat yet, so joining always asks for one.
+appId: ${APP_ID}
+onFlowComplete:
+  - clearState
+---
+- evalScript: ${output.eventName = 'Blank ' + E2E_USERNAME + ' ' + Date.now()}
+- runFlow: ../subflows/login.yaml
+- runFlow:
+    file: ../subflows/create-event.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+- runFlow:
+    file: ../subflows/open-invitation.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+      MARK_NAME: ""
+- tapOn: "JOIN RACE"
+- extendedWaitUntil:
+    visible:
+      id: "e2e-register-boat-competitor-name"
+    timeout: 30000
+- runFlow:
+    file: ../subflows/register-boat.yaml
+    env:
+      COMPETITOR_NAME: "   "
+      SAIL_NUMBER: "  "
+- extendedWaitUntil:
+    visible: "Field is required."
+    timeout: 10000

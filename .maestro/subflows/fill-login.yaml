@@ -1,0 +1,23 @@
+# Login screen: log in the run's account. Ends on the main tab screen.
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible:
+      id: "e2e-login-username"
+    timeout: 30000
+- tapOn:
+    id: "e2e-login-username"
+- setClipboard: ${E2E_USERNAME}
+- pasteText
+- tapOn:
+    id: "e2e-login-password"
+- setClipboard: ${E2E_PASSWORD}
+- pasteText
+- hideKeyboard
+- tapOn:
+    text: "LOGIN"
+    below: "Password"
+- extendedWaitUntil:
+    visible:
+      text: "Account"
+    timeout: 60000

@@ -1,0 +1,11 @@
+// Reads the rounding direction of the first mark of RACE in the event EVENT_NAME
+// from the server: "Port" or "Starboard".
+var base = E2E_BACKEND_URL
+var token = json(http.post(base + '/security/api/restsecurity/access_token', {
+  headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+  body: 'username=' + encodeURIComponent(E2E_USERNAME) + '&password=' + encodeURIComponent(E2E_PASSWORD),
+}).body).access_token
+var course = json(http.get(base + '/sailingserver/api/v1/courseconfiguration/getFromCourse/' + encodeURIComponent(EVENT_NAME) + '/' + RACE + '/Default', {
+  headers: { Authorization: 'Bearer ' + token },
+}).body)
+output.rounding = course.waypoints[1].passingInstruction

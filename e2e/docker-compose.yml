@@ -32,6 +32,8 @@ services:
     labels:
       org.sail-insight.e2e.run: "${E2E_RUN_TOKEN:?run required}"
     image: rabbitmq:3.13.7
+    # As root, a health check before startup creates a cookie the server cannot read.
+    user: rabbitmq
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 2s

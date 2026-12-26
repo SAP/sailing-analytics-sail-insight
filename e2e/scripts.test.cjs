@@ -36,7 +36,7 @@ function fixture(t) {
   }
   Object.assign(env, { PATH: `${bin}:${process.env.PATH}`, HOME: root,
     E2E_WORK_DIR: path.join(root, 'work'), E2E_ARTIFACTS_DIR: path.join(root, 'artifacts'),
-    E2E_CLEANUP_WAIT_SECONDS: '1', CALLS: path.join(root, 'calls'), DEVICES: path.join(root, 'devices') })
+    CALLS: path.join(root, 'calls'), DEVICES: path.join(root, 'devices') })
   fs.writeFileSync(env.DEVICES, '')
   env.ANDROID_HOME = path.join(root, 'sdk')
   env.JAVA_HOME = path.join(root, 'java')
@@ -119,7 +119,7 @@ async function ownerFixture(t) {
   ok(f.run(`${f.source}; start_owned_process emulator-a "$E2E_ARTIFACTS_DIR/emulator.log" node -e 'setInterval(()=>{},1000)'`, env))
   const apk = path.join(f.env.E2E_WORK_DIR, 'sail-insight-e2e.apk'); makeApk(f.root, apk, ['lib/x86_64/libreactnative.so'])
   f.devices(serial + '\tdevice\nusb\tdevice\n')
-  Object.assign(env, { E2E_ANDROID_SERIAL: serial, E2E_ANDROID_ABI: 'x86_64', FAKE_AVD_NAME: name })
+  Object.assign(env, { E2E_FLOWS: 'one.yaml', E2E_ANDROID_SERIAL: serial, E2E_ANDROID_ABI: 'x86_64', FAKE_AVD_NAME: name })
   return { f, env, name }
 }
 for (const extra of [{ E2E_ANDROID_SERIAL: 'usb' }, { E2E_ANDROID_SERIAL: 'emulator-5554' }, { FAKE_AVD_NAME: 'personal-avd' },
@@ -127,30 +127,19 @@ for (const extra of [{ E2E_ANDROID_SERIAL: 'usb' }, { E2E_ANDROID_SERIAL: 'emula
   test('refuses foreign target before device mutation: ' + JSON.stringify(extra), async t => {
     const { f, env } = await ownerFixture(t)
     assert.notEqual(f.run('e2e/run-on-device.sh', { ...env, ...extra }).status, 0)
-    assert.doesNotMatch(f.calls(), /reverse tcp:| install | uninstall |logcat -c|disable-user|maestro .*test /)
+    assert.doesNotMatch(f.calls(), /reverse tcp:| install | uninstall |logcat -c|maestro .*test /)
   })
 }
 test('uses only the run-owned emulator on a multi-device host; propagates Maestro status', async t => {
   const { f, env } = await ownerFixture(t)
   ok(f.run('e2e/run-on-device.sh', env))
   assert.match(f.calls(), /maestro --device emulator-5556 test /)
-  assert.match(f.calls(), /-s emulator-5556 shell pm disable-user --user 0 com\.android\.vending[\s\S]*-s emulator-5556 install -r/)
+  assert.match(f.calls(), /-s emulator-5556 install -r/)
   assert.match(f.calls(), /-s emulator-5556 reverse tcp:8081 tcp:8081/)
   // The backend is not tunnelled: airplane mode must cut it like real networking.
   assert.doesNotMatch(f.calls(), /reverse tcp:8888/)
   assert.doesNotMatch(f.calls(), /uninstall|logcat -c|sail-insight-logs/)
   assert.equal(f.run('e2e/run-on-device.sh', { ...env, MAESTRO_STATUS: '7' }).status, 7)
-})
-test('diagnostics checks the device log only after the logging workflow completes', async t => {
-  const { f, env } = await ownerFixture(t)
-  f.script('check-local-diagnostics.sh', 'echo "check-log $*" >>"$CALLS"; exit 1')
-  const diagnostics = { ...env, E2E_DIAGNOSTICS_TEST: '1' }
-  const failedFlow = f.run('e2e/run-on-device.sh', { ...diagnostics, MAESTRO_STATUS: '7' })
-  assert.equal(failedFlow.status, 7)
-  assert.match(failedFlow.stdout, /Skipping device-log verification/)
-  assert.doesNotMatch(f.calls(), /^check-log /m)
-  assert.equal(f.run('e2e/run-on-device.sh', diagnostics).status, 1)
-  assert.match(f.calls(), /^check-log emulator-5556 org\.sailyachtresearch\.sailinsight$/m)
 })
 test('unowned backend is never started, granted a role, or torn down', t => {
   const f = fixture(t)
@@ -165,7 +154,7 @@ test('refuses an existing Compose project before doing anything destructive', t 
   assert.notEqual(f.run('e2e/backend.sh start', env).status, 0)
   assert.doesNotMatch(f.calls(), / down| up |curl |provision/)
 })
-test('ordinary launcher never accepts real devices, partial suites or pre-existing services', t => {
+test('launcher never accepts real devices, inherited flow lists or pre-existing services', t => {
   const f = fixture(t)
   for (const extra of [{ ANDROID_SERIAL: 'usb' }, { E2E_REGATTA_SERIAL_B: 'usb' }, { E2E_FLOWS: 'one.yaml' },
     { E2E_ALLOW_EXISTING_METRO: '1' }, { E2E_USE_EXISTING_BACKEND: '1' }]) {
@@ -394,16 +383,4 @@ test('E2E Metro keeps its transform cache inside the run directory', () => {
     assert.notEqual(missing.status, 0)
     assert.match(fs.readFileSync(path.join(__dirname, 'start-metro.sh'), 'utf8'), /--config "\$ROOT_DIR\/e2e\/metro-e2e\.config\.cjs"/)
   } finally { fs.rmSync(work, { recursive: true, force: true }) }
-})
-
-test('regatta base journey stays independent of the opt-in leaderboard edge case', () => {
-  const root = path.join(__dirname, '..')
-  const regatta = fs.readFileSync(path.join(root, 'e2e/regatta.sh'), 'utf8')
-  const results = fs.readFileSync(path.join(root, '.maestro/regatta/results.yaml'), 'utf8')
-  const edge = fs.readFileSync(path.join(root, '.maestro/regatta-edge/leaderboard-lists-all-boats.yaml'), 'utf8')
-  // The edge flow runs only when explicitly requested and cannot fail the regatta.
-  assert.match(regatta, /if \[\[ "\$\{E2E_REGATTA_EDGE_CASES:-0\}" == 1 \]\]; then\n\s+# Opt-in[^\n]*\n\s+run_on [^\n]*regatta-edge\/leaderboard-lists-all-boats\.yaml" \|\|\n\s+log /)
-  assert.doesNotMatch(results, /Guest Boat/)
-  assert.match(results, /Organizer Boat/)
-  assert.match(edge, /Guest Boat/)
 })

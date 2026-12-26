@@ -1,0 +1,40 @@
+# Known bug: logging in without a connection shows nothing.
+# Expected: the app says that a network connection is required.
+appId: ${APP_ID}
+onFlowComplete:
+  - runFlow: ../subflows/network-on.yaml
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible:
+      text: "LOGIN"
+    timeout: 60000
+- tapOn:
+    text: "LOGIN"
+- extendedWaitUntil:
+    visible:
+      id: "e2e-login-username"
+    timeout: 30000
+- tapOn:
+    id: "e2e-login-username"
+- setClipboard: ${E2E_USERNAME}
+- pasteText
+- tapOn:
+    id: "e2e-login-password"
+- setClipboard: ${E2E_PASSWORD}
+- pasteText
+- hideKeyboard
+- setAirplaneMode: enabled
+# Give NetInfo time to report the change to the app.
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    text: "LOGIN"
+    below: "Password"
+- extendedWaitUntil:
+    visible: ".*[Nn]etwork connection required.*"
+    timeout: 10000
+- takeScreenshot: auth-login-offline

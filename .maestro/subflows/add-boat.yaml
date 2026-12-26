@@ -1,0 +1,42 @@
+# Account → My boats: add the boat BOAT_NAME / SAIL_NUMBER (Laser 2). Requires
+# login; ends on the My boats list.
+appId: ${APP_ID}
+---
+- tapOn:
+    text: "Account"
+- tapOn: "MY BOATS"
+- tapOn:
+    text: "NEW BOAT"
+- tapOn:
+    id: "e2e-boat-competitor-name"
+- inputText: ${BOAT_NAME}
+- tapOn:
+    id: "e2e-boat-class"
+- inputText: "Laser 2"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "e2e-boat-sail-number"
+    direction: DOWN
+- tapOn:
+    id: "e2e-boat-sail-number"
+- eraseText: 20
+- inputText: ${SAIL_NUMBER}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "SAVE"
+    direction: DOWN
+- tapOn:
+    text: "SAVE"
+- extendedWaitUntil:
+    visible: "NEW BOAT"
+    timeout: 30000
+- scrollUntilVisible:
+    element: ${BOAT_NAME}
+    direction: DOWN
+# Scroll to the end: the floating NEW BOAT button covers the list's last row.
+# The swipe ends outside the list, or a short list takes it as a tap on a boat.
+- swipe:
+    start: "50%,65%"
+    end: "50%,8%"

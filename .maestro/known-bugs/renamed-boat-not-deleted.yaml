@@ -1,0 +1,32 @@
+# Known bug: deleting a boat right after typing a new name (not saved) does not
+# delete it. Expected: the boat is gone.
+appId: ${APP_ID}
+---
+- evalScript: ${output.boat = 'Boat ' + Date.now()}
+- evalScript: ${output.sail = 'GER ' + Date.now() % 100000}
+- runFlow: ../subflows/login.yaml
+- runFlow:
+    file: ../subflows/add-boat.yaml
+    env:
+      BOAT_NAME: ${output.boat}
+      SAIL_NUMBER: ${output.sail}
+- tapOn: ${output.sail}
+- extendedWaitUntil:
+    visible:
+      id: "e2e-boat-competitor-name"
+      text: ${output.boat}
+    timeout: 10000
+- tapOn:
+    id: "e2e-boat-competitor-name"
+- inputText: " renamed"
+- hideKeyboard
+- tapOn: "Delete"
+- tapOn: "OK"
+- extendedWaitUntil:
+    visible: "NEW BOAT"
+    timeout: 30000
+- swipe:
+    start: "50%,65%"
+    end: "50%,8%"
+- assertVisible: "NEW BOAT"
+- assertNotVisible: "${output.boat}.*"
