@@ -14,6 +14,8 @@ wait_http "$E2E_BACKEND_URL/gwt/status" 30 || die "Backend is not healthy before
 export PATH="$E2E_WORK_DIR/maestro/bin:$PATH"
 export MAESTRO_DISABLE_UPDATE_CHECK=true
 export MAESTRO_CLI_NO_ANALYTICS=true
+# The default of 15 s is too short on a busy host.
+export MAESTRO_DRIVER_STARTUP_TIMEOUT=180000
 "$ROOT_DIR/e2e/install-maestro.sh"
 "$ROOT_DIR/e2e/start-metro.sh"
 

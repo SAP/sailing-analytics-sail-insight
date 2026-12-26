@@ -32,9 +32,6 @@ for serial in "$serial_a" "$serial_b"; do
 done
 log "Regatta: $serial_a (organizer) and $serial_b (sailor)."
 
-# Two emulators on one host are slow; give Maestro's on-device driver time to start.
-export MAESTRO_DRIVER_STARTUP_TIMEOUT="${MAESTRO_DRIVER_STARTUP_TIMEOUT:-180000}"
-
 run_on() { # serial artifacts-dir flow...
   local serial="$1" dir="$2"; shift 2
   E2E_ANDROID_SERIAL="$serial" E2E_ARTIFACTS_DIR="$dir" \
