@@ -20,4 +20,3 @@ appId: ${APP_ID}
     notVisible: ${output.eventName}
     timeout: 15000
 - takeScreenshot: archive-event-archived
-
