@@ -29,9 +29,20 @@ log "Using local ADB server port $E2E_ADB_SERVER_PORT"
 E2E_ANDROID_ABI="$(detect_android_abi)"
 export E2E_ANDROID_ABI
 echo "Results: $E2E_ARTIFACTS_DIR"
+# Runs a command in the background in a process group of its own, so that all of it can
+# be stopped: Ctrl+C does not reach background commands.
+pids=()
+background() {
+  set -m
+  "$@" </dev/null &
+  set +m
+  pids+=($!)
+}
 cleanup_on_exit() {
-  local status=$?
+  local status=$? pid
   trap - EXIT
+  for pid in ${pids[@]+"${pids[@]}"}; do kill -TERM -- "-$pid" 2>/dev/null || true; done
+  wait
   "$ROOT_DIR/e2e/cleanup.sh" || { echo "Cleanup incomplete: inspect $E2E_WORK_DIR" >&2; (( status != 0 )) || status=1; }
   exit "$status"
 }
@@ -42,10 +53,9 @@ require_cmd adb
 run_with_timeout 5 adb devices || die "Cannot reach local ADB server on port $E2E_ADB_SERVER_PORT."
 "$ROOT_DIR/e2e/prepare.sh"
 # The app is bundled while the phone boots.
-"$ROOT_DIR/e2e/start-metro.sh" &
-metro=$!
+background "$ROOT_DIR/e2e/start-metro.sh"
 "$ROOT_DIR/e2e/start-emulator.sh" a
-wait "$metro"
+wait "${pids[0]}"
 E2E_ANDROID_SERIAL="$(<"$E2E_WORK_DIR/android-a.serial")"
 export E2E_ANDROID_SERIAL ANDROID_SERIAL="$E2E_ANDROID_SERIAL"
 run_flows() {
@@ -66,7 +76,6 @@ case "$mode" in
   # minute, so the phones start apart; account, which registers again later, starts last.
   journeys)
     "$ROOT_DIR/e2e/install-maestro.sh"
-    pids=()
     for area in a:course b:events c:sailor d:boats e:account; do
       slot="${area%%:*}" area="${area#*:}"
       if [[ "$slot" != a ]]; then
@@ -74,8 +83,7 @@ case "$mode" in
         E2E_EMULATOR_PORT='' "$ROOT_DIR/e2e/start-emulator.sh" "$slot"
       fi
       E2E_ANDROID_SERIAL="$(<"$E2E_WORK_DIR/android-$slot.serial")" E2E_ARTIFACTS_DIR="$E2E_ARTIFACTS_DIR/$area" \
-        E2E_USERNAME="$E2E_USERNAME$slot" E2E_EMAIL="$slot$E2E_EMAIL" run_registered "$ROOT_DIR/.maestro/$area" &
-      pids+=($!)
+        E2E_USERNAME="$E2E_USERNAME$slot" E2E_EMAIL="$slot$E2E_EMAIL" background run_registered "$ROOT_DIR/.maestro/$area"
     done
     status=0
     for pid in "${pids[@]}"; do wait "$pid" || status=1; done
