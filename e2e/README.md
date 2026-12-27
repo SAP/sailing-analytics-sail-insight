@@ -25,7 +25,7 @@ The E2E build alone opts into Metro with `-PsailE2E=true`; ordinary debug APKs r
 - Right after the phone is online again, a request sometimes gets no answer for a minute or more (opening or saving a course hangs). It does not fail reliably either and may be the emulator's; `events/offline-changes.yaml` saves again.
 - The bug that the leaderboard misses a boat needs two boats, so it runs as a step of the regatta. Its failure is reported (in CI as an error annotation) without failing the regatta.
 
-Not covered: opening an invitation link while the app is already running and shortening the link of INVITE COMPETITORS (both need the production Branch.io service; the journeys start the app with a link, and invite without a connection), sending the support e-mail (the mail app is opened), reading the QR code the app itself draws (Maestro cannot; the journeys build the same link and scan that), the content of external web pages, and the hidden expert settings (15 taps on the version number; they switch the app to another server).
+Not covered: opening an invitation link while the app is already running and shortening the link of INVITE COMPETITORS (both need the production Branch.io service; the journeys start the app with a link, and invite without a connection), sending the support e-mail (the mail app is opened), reading the QR code the app itself draws (Maestro cannot; the journeys build the same link and scan that), the content of external web pages, and the hidden expert settings (15 taps on the version number; they switch the app to another server and turn on its diagnostics).
 
 ### Setup shared by the journeys
 
