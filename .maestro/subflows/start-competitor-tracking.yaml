@@ -20,5 +20,7 @@ appId: ${APP_ID}
 - setLocation:
     latitude: 54.35
     longitude: 10.15
-- tapOn: "START TRACKING"
+- tapOn:
+    text: "START TRACKING"
+    retryTapIfNoChange: true
 - runFlow: tracking-started.yaml

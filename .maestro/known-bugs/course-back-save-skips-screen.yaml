@@ -1,0 +1,30 @@
+# Known bug: saving the course from Android's Back dialog goes back two screens, to
+# the event. Expected: the race overview, as after the Save button.
+appId: ${APP_ID}
+---
+- evalScript: ${output.eventName = 'Back ' + E2E_USERNAME + ' ' + Date.now()}
+- runFlow: ../subflows/login.yaml
+- runFlow:
+    file: ../subflows/create-event.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+- tapOn: "DEFINE RACES"
+- tapOn:
+    text: "Define Course"
+    index: 0
+- runFlow:
+    when:
+      visible: "Turn on"
+    commands:
+      - tapOn: "Turn on"
+- runFlow: ../subflows/swap-windward-mark.yaml
+- back
+- extendedWaitUntil:
+    visible: "You made changes that are not saved yet."
+    timeout: 10000
+- tapOn: "Save changes"
+- extendedWaitUntil:
+    notVisible: "Race Course"
+    timeout: 30000
+- waitForAnimationToEnd
+- assertVisible: "Race Overview"

@@ -37,4 +37,3 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: ".*[Nn]etwork connection required.*"
     timeout: 10000
-- takeScreenshot: auth-login-offline

@@ -1,0 +1,70 @@
+# A sailor with an account of their own opens another organizer's invitation link
+# (what the event's QR code contains) and joins with a new boat. The event is then
+# in their list, in the sailor's view, and the boat is among their boats.
+appId: ${APP_ID}
+onFlowComplete:
+  - clearState
+---
+- evalScript: ${output.eventName = 'Guest ' + E2E_USERNAME + ' ' + Date.now()}
+- evalScript: ${output.username = E2E_USERNAME + 'g' + Date.now()}
+- runFlow: ../subflows/login.yaml
+- runFlow:
+    file: ../subflows/create-event.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+- runFlow:
+    file: ../subflows/open-invitation.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+      MARK_NAME: ""
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible: "REGISTER"
+    timeout: 60000
+- runFlow:
+    file: ../subflows/register.yaml
+    env:
+      USERNAME: ${output.username}
+      EMAIL: "${output.username}@example.test"
+- tapOn: "Skip"
+- extendedWaitUntil:
+    visible: "Account"
+    timeout: 60000
+- stopApp
+- openLink: ${output.inviteLink}
+- extendedWaitUntil:
+    visible: "JOIN RACE"
+    timeout: 60000
+- assertVisible: ${output.eventName}
+- tapOn: "JOIN RACE"
+- runFlow:
+    file: ../subflows/register-boat.yaml
+    env:
+      COMPETITOR_NAME: "Guest Sailor"
+      SAIL_NUMBER: "DEN 8"
+- extendedWaitUntil:
+    visible: "Welcome to\\s+Sail Insight"
+    timeout: 60000
+- tapOn:
+    text: "Events"
+- extendedWaitUntil:
+    visible: ${output.eventName}
+    timeout: 30000
+- tapOn: ${output.eventName}
+- extendedWaitUntil:
+    visible: "Event Overview"
+    timeout: 30000
+- assertNotVisible: "DEFINE RACES"
+- scrollUntilVisible:
+    element: ".*Guest Sailor.*"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    text: "Account"
+- tapOn: "MY BOATS"
+- extendedWaitUntil:
+    visible: "Guest Sailor"
+    timeout: 30000

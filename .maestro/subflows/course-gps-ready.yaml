@@ -6,7 +6,9 @@ appId: ${APP_ID}
     element: "START TRACKING"
     direction: DOWN
     centerElement: true
-- tapOn: "START TRACKING"
+- tapOn:
+    text: "START TRACKING"
+    retryTapIfNoChange: true
 - runFlow: tracking-started.yaml
 - extendedWaitUntil:
     visible: '(?i)GPS accuracy,\s*[0-9]+(?:\.[0-9]+)?\s*M'

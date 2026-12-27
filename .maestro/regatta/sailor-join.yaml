@@ -33,7 +33,9 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: "Welcome to\\s+Sail Insight"
     timeout: 60000
-- tapOn: "START TRACKING"
+- tapOn:
+    text: "START TRACKING"
+    retryTapIfNoChange: true
 - extendedWaitUntil:
     visible: ".*${MAESTRO_REGATTA_NAME}.*"
     timeout: 30000

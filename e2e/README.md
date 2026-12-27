@@ -23,7 +23,7 @@ The E2E build alone opts into Metro with `-PsailE2E=true`; ordinary debug APKs r
 - Typed mark positions drift by 0.001′ on `main`. Journeys therefore compare them to 0.01′ (18 m); `known-bugs/exact-typed-position.yaml` compares every digit after leaving the field, saving and reopening.
 - The leaderboard bug needs two boats, so it runs as a step of the regatta. Its failure is reported (in CI as an error annotation) without failing the regatta.
 
-Not covered: anything that needs a real camera (scanning a QR code, for which the journeys open the link the code contains, and taking a boat photo), INVITE COMPETITORS (it creates links at the production Branch.io service), sending support e-mail, a boat's nationality and handicap, creating a single mark or a line in the course editor (creating a gate is covered), the content of external web pages, and the hidden expert settings.
+Not covered: anything that needs a real camera (scanning a QR code, for which the journeys open the link the code contains, and taking a boat photo), INVITE COMPETITORS (it creates links at the production Branch.io service), sending support e-mail, opening an invitation while the app is already running (the journeys start the app with the link), the content of external web pages, and the hidden expert settings (15 taps on the version number; they switch the app to another server).
 
 ### Setup shared by the journeys
 

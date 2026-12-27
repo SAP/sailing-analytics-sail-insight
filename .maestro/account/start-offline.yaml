@@ -24,10 +24,18 @@ onFlowComplete:
 - assertVisible: "No Connectivity"
 - tapOn: "OK"
 - setAirplaneMode: disabled
-- waitForAnimationToEnd:
-    timeout: 5000
-- tapOn: "LOGIN"
-- extendedWaitUntil:
-    visible:
-      id: "e2e-login-username"
-    timeout: 10000
+# The app needs a moment to notice the connection.
+- repeat:
+    times: 10
+    while:
+      notVisible:
+        id: "e2e-login-username"
+    commands:
+      - tapOn: "LOGIN"
+      - runFlow:
+          when:
+            visible: "No Connectivity"
+          commands:
+            - tapOn: "OK"
+- assertVisible:
+    id: "e2e-login-username"

@@ -1,0 +1,59 @@
+# Registration form feedback: empty fields, invalid values and a user name that
+# is already taken must be explained.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible: "REGISTER"
+    timeout: 60000
+- tapOn: "REGISTER"
+- extendedWaitUntil:
+    visible:
+      id: "e2e-register-username"
+    timeout: 30000
+- tapOn: "REGISTER"
+- assertVisible: "Please enter a user name"
+- assertVisible: "Please enter a password"
+- assertVisible: "Please enter your e-mail address"
+
+- tapOn:
+    id: "e2e-register-username"
+- inputText: "ab"
+- tapOn:
+    id: "e2e-register-password"
+- inputText: "abcd"
+- hideKeyboard
+- tapOn:
+    id: "e2e-register-email"
+- inputText: "sailor"
+- hideKeyboard
+- tapOn: "REGISTER"
+- assertVisible: "User name should contain at least 3 characters."
+- assertVisible: "Password must be minimum 5 characters."
+- assertVisible: "No valid e-mail address."
+
+# Valid values, but the run account already has this user name.
+- tapOn:
+    id: "e2e-register-username"
+- eraseText
+- setClipboard: ${E2E_USERNAME}
+- pasteText
+- tapOn:
+    id: "e2e-register-password"
+- eraseText
+- setClipboard: ${E2E_PASSWORD}
+- pasteText
+- hideKeyboard
+- tapOn:
+    id: "e2e-register-email"
+- eraseText
+- setClipboard: "other-${E2E_EMAIL}"
+- pasteText
+- hideKeyboard
+- tapOn: "REGISTER"
+- extendedWaitUntil:
+    visible: "(?i).*already (exists|taken|in use).*"
+    timeout: 30000

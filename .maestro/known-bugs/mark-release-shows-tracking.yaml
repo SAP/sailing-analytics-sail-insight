@@ -1,0 +1,29 @@
+# Known bug: a phone that has tracked a competitor before shows a running tracking
+# (STOP) once it is released from a mark. Expected: the normal tracking start screen.
+appId: ${APP_ID}
+onFlowComplete:
+  - clearState
+---
+- evalScript: ${output.eventName = 'Release ' + E2E_USERNAME + ' ' + Date.now()}
+- runFlow:
+    file: ../subflows/start-competitor-tracking.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+- runFlow: ../subflows/stop-tracking.yaml
+- tapOn:
+    text: "Events"
+- runFlow:
+    when:
+      visible: "CREATE A NEW EVENT"
+    commands:
+      - tapOn: ${output.eventName}
+- scrollUntilVisible:
+    element: "DEFINE RACES"
+    direction: UP
+- runFlow: ../subflows/bind-start-pin.yaml
+- tapOn:
+    text: "Tracking"
+- runFlow:
+    file: ../subflows/track-mark.yaml
+    env:
+      MARK_NAME: "Start/Finish Pin"

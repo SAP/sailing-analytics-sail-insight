@@ -1,0 +1,23 @@
+# Known bug: a boat saved without a handicap shows the handicap "NaN" when it is
+# opened again. Expected: no handicap.
+appId: ${APP_ID}
+---
+- evalScript: ${output.boat = 'Unrated ' + Date.now()}
+- evalScript: ${output.sail = 'U ' + Date.now() % 100000}
+- runFlow: ../subflows/login.yaml
+- runFlow:
+    file: ../subflows/add-boat.yaml
+    env:
+      BOAT_NAME: ${output.boat}
+      SAIL_NUMBER: ${output.sail}
+- tapOn: ${output.sail}
+- extendedWaitUntil:
+    visible:
+      id: "e2e-boat-competitor-name"
+      text: ${output.boat}
+    timeout: 10000
+- scrollUntilVisible:
+    element: "SAVE"
+    direction: DOWN
+- assertVisible: "ToT"
+- assertNotVisible: "NaN"

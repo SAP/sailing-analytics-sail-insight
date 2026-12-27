@@ -8,9 +8,9 @@ appId: ${APP_ID}
     permissions:
       all: allow
 - extendedWaitUntil:
-    visible: "LOGIN|Account"
+    visible: "LOGIN|STOP|START TRACKING"
     timeout: 60000
-- copyTextFrom: "LOGIN|STOP|Account"
+- copyTextFrom: "LOGIN|STOP|START TRACKING"
 - runFlow:
     when:
       true: ${maestro.copiedText == 'LOGIN'}

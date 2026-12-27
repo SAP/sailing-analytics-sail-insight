@@ -32,7 +32,9 @@ appId: ${APP_ID}
     longitude: 10.15
 - tapOn:
     text: "Tracking"
-- tapOn: "START TRACKING"
+- tapOn:
+    text: "START TRACKING"
+    retryTapIfNoChange: true
 - extendedWaitUntil:
     visible: "(?i)for which event.*"
     timeout: 30000
@@ -50,7 +52,9 @@ appId: ${APP_ID}
     element: "START TRACKING"
     direction: DOWN
     centerElement: true
-- tapOn: "START TRACKING"
+- tapOn:
+    text: "START TRACKING"
+    retryTapIfNoChange: true
 - runFlow: ../subflows/tracking-started.yaml
 # The tracked event is the second one now: its overview offers no start.
 - tapOn:

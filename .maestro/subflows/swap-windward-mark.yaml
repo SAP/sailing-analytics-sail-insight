@@ -1,0 +1,18 @@
+# Race Course editor: the course's only mark is the windward mark; replace it by
+# the leeward mark, picked from the list of marks.
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible: ".*Start/Finish Pin.*"
+    timeout: 30000
+- tapOn:
+    point: "39%,17%"
+- extendedWaitUntil:
+    visible: "[(]W[)] Windward Mark"
+    timeout: 10000
+- tapOn: "(W) Windward Mark"
+- tapOn: "(L) Leeward Mark"
+- extendedWaitUntil:
+    notVisible: "[(]W[)] Windward Mark"
+    timeout: 10000
+- assertVisible: "[(]L[)] Leeward Mark"

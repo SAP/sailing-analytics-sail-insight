@@ -1,0 +1,65 @@
+# Organizer: adjust a mark's position by moving the map under the marker, and put it on the
+# southern and western hemisphere with the N/S and W/E switches.
+appId: ${APP_ID}
+---
+- runFlow: ../subflows/open-unsaved-windward-map.yaml
+- runFlow:
+    file: ../subflows/enter-map-coordinate.yaml
+    env: { LAT_DEG: "54", LAT_MIN: "22.555", LON_DEG: "10", LON_MIN: "12.555" }
+- waitForAnimationToEnd
+- copyTextFrom:
+    id: "e2e-latitude-minutes"
+- evalScript: ${output.before = maestro.copiedText}
+- swipe:
+    start: "50%,75%"
+    end: "50%,55%"
+    duration: 2000
+- waitForAnimationToEnd
+- copyTextFrom:
+    id: "e2e-latitude-minutes"
+- assertTrue: ${maestro.copiedText != output.before}
+# The switches have no text; N/S is above W/E. One jumps back if the map is still
+# moving when it is tapped, so look and tap again.
+- repeat:
+    times: 5
+    while:
+      notVisible:
+        checked: true
+        above: "Longitude"
+    commands:
+      - tapOn:
+          point: "73%,20%"
+      - waitForAnimationToEnd
+- repeat:
+    times: 5
+    while:
+      visible:
+        checked: true
+        below: "Longitude"
+    commands:
+      - tapOn:
+          point: "77%,30%"
+      - waitForAnimationToEnd
+- takeScreenshot: course-map
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "S 54° .* / W 10° .*"
+    timeout: 30000
+- copyTextFrom: "S 54° .*"
+- evalScript: ${output.position = maestro.copiedText}
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "S-•-F"
+    timeout: 30000
+- tapOn:
+    text: "S-•-F"
+    index: 0
+- extendedWaitUntil:
+    visible: ".*Start/Finish Pin.*"
+    timeout: 30000
+- tapOn:
+    point: "39%,17%"
+- extendedWaitUntil:
+    visible: ${output.position}
+    timeout: 10000
+- takeScreenshot: course-map-reopened

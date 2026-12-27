@@ -1,0 +1,62 @@
+# Organizer: use another mark from the inventory in the course. Android's Back
+# offers to save or to drop the unsaved change; both do what they say.
+appId: ${APP_ID}
+---
+- evalScript: ${output.eventName = 'Swap ' + E2E_USERNAME + ' ' + Date.now()}
+- runFlow: ../subflows/login.yaml
+- runFlow:
+    file: ../subflows/create-event.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+- tapOn: "DEFINE RACES"
+- tapOn:
+    text: "Define Course"
+    index: 0
+- runFlow:
+    when:
+      visible: "Turn on"
+    commands:
+      - tapOn: "Turn on"
+- runFlow: ../subflows/swap-windward-mark.yaml
+- back
+- extendedWaitUntil:
+    visible: "You made changes that are not saved yet."
+    timeout: 10000
+- tapOn: "Back out without saving"
+- extendedWaitUntil:
+    visible: "Race Overview"
+    timeout: 30000
+- assertNotVisible: "S-•-F"
+
+# The change is gone; make it again and save it this time.
+- tapOn:
+    text: "Define Course"
+    index: 0
+- runFlow: ../subflows/swap-windward-mark.yaml
+- back
+- extendedWaitUntil:
+    visible: "You made changes that are not saved yet."
+    timeout: 10000
+- tapOn: "Save changes"
+# Where the app goes then is checked by known-bugs/course-back-save-skips-screen.yaml.
+- extendedWaitUntil:
+    visible: "(Race|Event) Overview"
+    timeout: 30000
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: "DEFINE RACES"
+    commands:
+      - tapOn: "DEFINE RACES"
+- tapOn:
+    text: "S-•-F"
+    index: 0
+- extendedWaitUntil:
+    visible: ".*Start/Finish Pin.*"
+    timeout: 30000
+- tapOn:
+    point: "39%,17%"
+- extendedWaitUntil:
+    visible: "[(]L[)] Leeward Mark"
+    timeout: 10000
+- takeScreenshot: course-swap-mark-saved

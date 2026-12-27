@@ -1,0 +1,50 @@
+# From the Event Overview: bind this phone as the tracker of the start/finish pin
+# in R1's course. The Tracking tab then belongs to the mark. Ends on Race Overview.
+appId: ${APP_ID}
+---
+- setLocation:
+    latitude: 54.35
+    longitude: 10.15
+- tapOn: "DEFINE RACES"
+- extendedWaitUntil:
+    visible: "R1"
+    timeout: 30000
+- tapOn:
+    text: "Define Course"
+    index: 0
+- extendedWaitUntil:
+    visible: "Race Course"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Turn on"
+    commands:
+      - tapOn: "Turn on"
+- extendedWaitUntil:
+    visible: ".*Start/Finish Pin.*"
+    timeout: 30000
+# Mark properties are shared between events: the pin may already have a
+# position or (after an earlier run) a tracker.
+- tapOn: "Tracker"
+- extendedWaitUntil:
+    visible: "No Device Assigned|(A|This) Device is Tracking"
+    timeout: 10000
+- tapOn: "CHANGE TRACKING DEVICE"
+- extendedWaitUntil:
+    visible: "USE THIS DEVICE"
+    timeout: 30000
+- tapOn: "USE THIS DEVICE"
+- extendedWaitUntil:
+    visible: "Race Course"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "This Device is Tracking"
+    timeout: 30000
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Race Overview"
+    timeout: 30000
+# The "Course successfully saved" snackbar covers the tab bar.
+- extendedWaitUntil:
+    notVisible: "Course successfully saved"
+    timeout: 15000

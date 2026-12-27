@@ -79,8 +79,9 @@ adb -s "$E2E_ANDROID_SERIAL" shell settings put global hide_error_dialogs 1
 # A fresh Google Play image updates Play services from the Play Store in the
 # background; installing that update kills every app bound to it mid-journey.
 # Disable the store right after boot, before it starts the download.
-adb -s "$E2E_ANDROID_SERIAL" shell pm disable-user --user 0 com.android.vending >/dev/null ||
-  log 'Play Store not present on this image; no background updates to stop.'
+if adb -s "$E2E_ANDROID_SERIAL" shell pm path com.android.vending >/dev/null; then
+  adb -s "$E2E_ANDROID_SERIAL" shell pm disable-user --user 0 com.android.vending >/dev/null
+fi
 printf '%s\n' "$E2E_ANDROID_SERIAL" >"$E2E_WORK_DIR/android-$slot.serial"
 adb -s "$E2E_ANDROID_SERIAL" shell settings put global window_animation_scale 0 || true
 adb -s "$E2E_ANDROID_SERIAL" shell settings put global transition_animation_scale 0 || true

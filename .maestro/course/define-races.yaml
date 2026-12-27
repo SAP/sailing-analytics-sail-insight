@@ -1,4 +1,4 @@
-# Organizer: create an event, then change the number of planned races.
+# Organizer: change the number of planned races, and move a race's start time.
 appId: ${APP_ID}
 ---
 # Unique per run, so re-runs with the same account never collide.
@@ -32,3 +32,55 @@ appId: ${APP_ID}
     timeout: 30000
 - assertVisible: "R3"
 - takeScreenshot: define-races-after-add
+
+# R1 gets a start time, which is then moved in the hour wheel of the time picker.
+- runFlow: ../subflows/set-race-time-now.yaml
+- copyTextFrom:
+    text: "\\d\\d:\\d\\d"
+    rightOf: "R1"
+- evalScript: ${output.firstTime = maestro.copiedText}
+- tapOn:
+    text: ${output.firstTime}
+    rightOf: "R1"
+- extendedWaitUntil:
+    visible:
+      id: "android:id/button1"
+    timeout: 10000
+- tapOn:
+    id: "android:id/button1"
+- extendedWaitUntil:
+    visible:
+      id: "android:id/divider"
+    timeout: 10000
+- swipe:
+    from:
+      id: "android:id/numberpicker_input"
+      index: 0
+    direction: UP
+- waitForAnimationToEnd
+- takeScreenshot: define-races-time-picker
+- tapOn:
+    id: "android:id/button1"
+- runFlow:
+    when:
+      visible: "This start time is outside the date range.*"
+    commands:
+      - tapOn: "PROCEED"
+- extendedWaitUntil:
+    notVisible:
+      text: ${output.firstTime}
+      rightOf: "R1"
+    timeout: 30000
+- copyTextFrom:
+    text: "\\d\\d:\\d\\d"
+    rightOf: "R1"
+- evalScript: ${output.newTime = maestro.copiedText}
+# The new time is still there after leaving and coming back.
+- back
+- tapOn: "DEFINE RACES"
+- extendedWaitUntil:
+    visible:
+      text: ${output.newTime}
+      rightOf: "R1"
+    timeout: 30000
+- takeScreenshot: define-races-time-moved

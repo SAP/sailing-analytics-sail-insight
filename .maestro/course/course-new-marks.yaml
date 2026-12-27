@@ -1,0 +1,67 @@
+# Organizer: add a new mark and a new line of their own to the course instead of
+# taking marks from the inventory; both survive saving and reopening.
+appId: ${APP_ID}
+---
+- evalScript: ${output.eventName = 'Marks ' + E2E_USERNAME + ' ' + Date.now()}
+- runFlow: ../subflows/login.yaml
+- runFlow:
+    file: ../subflows/create-event.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+- tapOn: "DEFINE RACES"
+- tapOn:
+    text: "Define Course"
+    index: 0
+- runFlow:
+    when:
+      visible: "Turn on"
+    commands:
+      - tapOn: "Turn on"
+- extendedWaitUntil:
+    visible: ".*Start/Finish Pin.*"
+    timeout: 30000
+# + after W → Create New → mark (icons are not exposed as text).
+- tapOn:
+    point: "53%,17%"
+- extendedWaitUntil:
+    visible: "Create New"
+    timeout: 10000
+- tapOn:
+    point: "39%,59%"
+- extendedWaitUntil:
+    visible: "[(]NM[)] New Mark"
+    timeout: 10000
+# + after the new mark → Create New → line, which has two marks.
+- tapOn:
+    point: "68%,17%"
+- extendedWaitUntil:
+    visible: "Create New"
+    timeout: 10000
+- tapOn:
+    point: "61%,59%"
+- extendedWaitUntil:
+    visible: "[(]NL[)] New Line"
+    timeout: 10000
+- takeScreenshot: course-new-marks
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Race Overview"
+    timeout: 30000
+- tapOn:
+    text: "S-•-•-.*-F"
+    index: 0
+- extendedWaitUntil:
+    visible: ".*Start/Finish Pin.*"
+    timeout: 30000
+- tapOn:
+    point: "53%,17%"
+- extendedWaitUntil:
+    visible: "[(]NM[)] New Mark"
+    timeout: 10000
+# With the new mark selected the strip is Start, W, NM, +, NL.
+- tapOn:
+    point: "82%,17%"
+- extendedWaitUntil:
+    visible: "[(]NL[)] New Line"
+    timeout: 10000
+- takeScreenshot: course-new-marks-reopened

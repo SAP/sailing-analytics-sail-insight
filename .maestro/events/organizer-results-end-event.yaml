@@ -29,6 +29,7 @@ appId: ${APP_ID}
     notVisible: "Link copied to clipboard"
     timeout: 10000
 - tapOn: "COPY EDIT LINK"
+- waitForAnimationToEnd
 - assertNotVisible: ".*link to the Result Editing Page.*"
 
 # Edit results opens the server's result editing page inside the app.

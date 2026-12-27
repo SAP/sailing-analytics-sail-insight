@@ -1,0 +1,53 @@
+# Account → My boats: give a boat a nationality and a time-on-time handicap;
+# both are still there when the boat is opened again.
+appId: ${APP_ID}
+---
+- evalScript: ${output.boat = 'Rated ' + Date.now()}
+- evalScript: ${output.sail = 'R ' + Date.now() % 100000}
+- runFlow: ../subflows/login.yaml
+- runFlow:
+    file: ../subflows/add-boat.yaml
+    env:
+      BOAT_NAME: ${output.boat}
+      SAIL_NUMBER: ${output.sail}
+- tapOn: ${output.sail}
+- extendedWaitUntil:
+    visible:
+      id: "e2e-boat-competitor-name"
+      text: ${output.boat}
+    timeout: 10000
+- tapOn: "Nationality"
+- tapOn: "AUSTRIA"
+- extendedWaitUntil:
+    visible: "AUSTRIA"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "SAVE"
+    direction: DOWN
+- tapOn: "ToT"
+# The field below the HANDICAP heading.
+- tapOn:
+    text: "Handicap"
+    index: 1
+- eraseText
+- setClipboard: "1.25"
+- pasteText
+- hideKeyboard
+- scrollUntilVisible:
+    element: "SAVE"
+    direction: DOWN
+- tapOn: "SAVE"
+- extendedWaitUntil:
+    visible: "NEW BOAT"
+    timeout: 30000
+- scrollUntilVisible:
+    element: ${output.sail}
+    direction: DOWN
+- tapOn: ${output.sail}
+- extendedWaitUntil:
+    visible: "AUSTRIA"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "1.25"
+    direction: DOWN
+- takeScreenshot: boat-nationality-handicap

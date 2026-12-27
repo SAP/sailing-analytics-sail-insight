@@ -1,6 +1,9 @@
 # Account → Settings: the analytics and battery-saving switches keep their
 # state after an app restart.
 appId: ${APP_ID}
+# A failure must not leave the switches on for the next journeys.
+onFlowComplete:
+  - clearState
 ---
 - runFlow: ../subflows/login.yaml
 - tapOn:
