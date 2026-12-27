@@ -3,9 +3,9 @@ set -euo pipefail
 # No serial or project supplied by the caller is ever used.
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 mode="${1:-journeys}"
-usage() { echo "Usage: e2e/android.sh [smoke|journeys|account|events|course|sailor|known-bugs|regatta|flows FLOW...]" >&2; exit 2; }
+usage() { echo "Usage: e2e/android.sh [smoke|journeys|account|boats|events|course|sailor|known-bugs|regatta|flows FLOW...]" >&2; exit 2; }
 case "$mode" in
-  smoke|journeys|account|events|course|sailor|known-bugs|regatta) (( $# <= 1 )) || usage ;;
+  smoke|journeys|account|boats|events|course|sailor|known-bugs|regatta) (( $# <= 1 )) || usage ;;
   flows) shift; (( $# > 0 )) || usage ;;
   *) usage ;;
 esac
@@ -41,7 +41,11 @@ trap 'exit 143' TERM
 require_cmd adb
 run_with_timeout 5 adb devices || die "Cannot reach local ADB server on port $E2E_ADB_SERVER_PORT."
 "$ROOT_DIR/e2e/prepare.sh"
+# The app is bundled while the phone boots.
+"$ROOT_DIR/e2e/start-metro.sh" &
+metro=$!
 "$ROOT_DIR/e2e/start-emulator.sh" a
+wait "$metro"
 E2E_ANDROID_SERIAL="$(<"$E2E_WORK_DIR/android-a.serial")"
 export E2E_ANDROID_SERIAL ANDROID_SERIAL="$E2E_ANDROID_SERIAL"
 run_flows() {
@@ -62,9 +66,8 @@ case "$mode" in
   # minute, so the phones start apart; account, which registers again later, starts last.
   journeys)
     "$ROOT_DIR/e2e/install-maestro.sh"
-    "$ROOT_DIR/e2e/start-metro.sh"
     pids=()
-    for area in a:course b:events c:sailor d:account; do
+    for area in a:course b:events c:sailor d:boats e:account; do
       slot="${area%%:*}" area="${area#*:}"
       if [[ "$slot" != a ]]; then
         sleep 45
@@ -78,7 +81,7 @@ case "$mode" in
     for pid in "${pids[@]}"; do wait "$pid" || status=1; done
     exit "$status"
     ;;
-  account|events|course|sailor|known-bugs) run_registered "$ROOT_DIR/.maestro/$mode" ;;
+  account|boats|events|course|sailor|known-bugs) run_registered "$ROOT_DIR/.maestro/$mode" ;;
   flows)
     status=0
     run_registered "$@" || status=1

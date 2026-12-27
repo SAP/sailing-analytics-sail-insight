@@ -5,7 +5,7 @@ source "$(cd "$(dirname "$0")" && pwd)/lib.sh"
 require_run
 require_cmd adb
 slot="${1:-a}"
-[[ "$slot" == [a-d] ]] || die 'Unknown emulator slot.'
+[[ "$slot" == [a-e] ]] || die 'Unknown emulator slot.'
 process="emulator-$slot"
 [[ ! -e "$E2E_WORK_DIR/process-$process" ]] || die 'AVD slot already used.'
 sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"

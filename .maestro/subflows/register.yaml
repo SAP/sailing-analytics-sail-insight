@@ -13,6 +13,16 @@ appId: ${APP_ID}
 # Paste atomically: fast key events can race controlled Redux form updates.
 - setClipboard: ${USERNAME}
 - pasteText
+# On a busy computer the first letter can get lost: correct it.
+- repeat:
+    times: 3
+    while:
+      notVisible:
+        id: "e2e-register-username"
+        text: ${USERNAME}
+    commands:
+      - eraseText: 40
+      - pasteText
 - tapOn:
     id: "e2e-register-password"
 - setClipboard: ${E2E_PASSWORD}

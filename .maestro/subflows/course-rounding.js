@@ -1,4 +1,4 @@
-// Reads the rounding direction of the first mark of RACE in the event EVENT_NAME
+// Reads the rounding direction of mark number MARK of RACE in the event EVENT_NAME
 // from the server: "Port" or "Starboard".
 // The flows ask again until the app's change has arrived; leave a second in between.
 var start = Date.now()
@@ -11,4 +11,4 @@ var token = json(http.post(base + '/security/api/restsecurity/access_token', {
 var course = json(http.get(base + '/sailingserver/api/v1/courseconfiguration/getFromCourse/' + encodeURIComponent(EVENT_NAME) + '/' + RACE + '/Default', {
   headers: { Authorization: 'Bearer ' + token },
 }).body)
-output.rounding = course.waypoints[1].passingInstruction
+output.rounding = course.waypoints[MARK].passingInstruction

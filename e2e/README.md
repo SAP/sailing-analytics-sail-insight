@@ -6,8 +6,8 @@ From the repository root:
 | --- | --- |
 | `./e2e/android.sh smoke` | Only the fixed login-validation flow on a new Android emulator. |
 | `./e2e/android.sh flows FLOW...` | **While changing something:** only the given journeys. In a terminal the app stays open afterwards; press Enter to run them again after an edit. |
-| `./e2e/android.sh account` / `events` / `course` / `sailor` | **After a change:** the journeys of the area it touches, `.maestro/<area>/`. Expected to pass. |
-| `./e2e/android.sh journeys` | All four areas at the same time, each on its own emulator. |
+| `./e2e/android.sh account` / `boats` / `events` / `course` / `sailor` | **After a change:** the journeys of the area it touches, `.maestro/<area>/`. Expected to pass. |
+| `./e2e/android.sh journeys` | All five areas at the same time, each on its own emulator. |
 | `./e2e/android.sh known-bugs` | `.maestro/known-bugs/`: one regression test per known bug. Each fails until its bug is fixed. |
 | `./e2e/android.sh regatta` | Separate two-emulator race: organizer defines the course, sailor joins anonymously, both track; verify both finished, winner on the SAP backend, and the in-app result. |
 | `node --test e2e/*.test.cjs` | Host checks only, after `corepack yarn install --immutable`. Not a substitute for either native run. |

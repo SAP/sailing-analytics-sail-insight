@@ -21,7 +21,7 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: ".*Start/Finish Pin.*"
     timeout: 30000
-# + after W → Create New → mark (icons are not exposed as text).
+# + after W → Create New → mark to starboard (icons are not exposed as text).
 - tapOn:
     point: "53%,17%"
 - extendedWaitUntil:
@@ -66,6 +66,13 @@ appId: ${APP_ID}
     visible: "[(]NL[)] New Line"
     timeout: 10000
 - takeScreenshot: course-new-marks-reopened
+- runScript:
+    file: ../subflows/course-rounding.js
+    env:
+      EVENT_NAME: ${output.eventName}
+      RACE: R1
+      MARK: 2
+- assertTrue: ${output.rounding == 'Starboard'}
 
 # Saving gave the next race the same course. Remove its line and pick the first race's.
 - tapOn: "Cancel"

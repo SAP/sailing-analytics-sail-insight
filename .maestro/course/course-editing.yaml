@@ -113,4 +113,5 @@ appId: ${APP_ID}
           env:
             EVENT_NAME: ${output.eventName}
             RACE: R2
+            MARK: 1
 - assertTrue: ${output.rounding == 'Starboard'}

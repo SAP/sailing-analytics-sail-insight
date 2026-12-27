@@ -4,7 +4,7 @@ set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib.sh"
 require_run
 status=0
-for process in emulator-{a..d} metro; do
+for process in emulator-{a..e} metro; do
   stop_owned_process "$process" || status=1
 done
 if [[ -f "$E2E_WORK_DIR/compose-started" ]]; then "$ROOT_DIR/e2e/backend.sh" stop || status=1; fi

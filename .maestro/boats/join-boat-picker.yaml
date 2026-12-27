@@ -5,7 +5,13 @@ appId: ${APP_ID}
 - evalScript: ${output.boat = 'Picker ' + Date.now()}
 - evalScript: ${output.eventName = 'Pick ' + E2E_USERNAME + ' ' + Date.now()}
 - runFlow: ../subflows/login.yaml
-# A second boat, so the join screen offers a choice.
+# Two boats, so the join screen offers a choice.
+- runFlow:
+    file: ../subflows/add-boat.yaml
+    env:
+      BOAT_NAME: "Not ${output.boat}"
+      SAIL_NUMBER: "ITA 7"
+- back
 - runFlow:
     file: ../subflows/add-boat.yaml
     env:
