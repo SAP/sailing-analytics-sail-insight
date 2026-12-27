@@ -59,7 +59,7 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     notVisible: "Race Course"
     timeout: 30000
-# Which screen follows is checked by known-bugs/course-back-save-skips-screen.yaml;
+# Which screen follows is checked by known-bugs-course/course-back-save-skips-screen.yaml;
 # here a restart leads back to the course.
 - launchApp
 - extendedWaitUntil:

@@ -3,6 +3,7 @@
 appId: ${APP_ID}
 ---
 - evalScript: ${output.eventName = 'Blank ' + E2E_USERNAME + ' ' + Date.now()}
+- runFlow: ../subflows/no-boats.yaml
 - runFlow: ../subflows/login.yaml
 - runFlow:
     file: ../subflows/create-event.yaml
@@ -28,6 +29,12 @@ appId: ${APP_ID}
 - hideKeyboard
 # Pick the class from the suggestions.
 - tapOn: "Laser 2"
+# With a valid sail number, a missing name alone must be rejected.
+- tapOn:
+    id: "e2e-register-boat-sail-number"
+- eraseText: 10
+- inputText: "GER 4711"
+- hideKeyboard
 - tapOn:
     text: "ADD BOAT"
     below: "MORE"
@@ -38,14 +45,26 @@ appId: ${APP_ID}
     text: "ADD BOAT"
 - takeScreenshot: competitor-empty-name-rejected
 
-# Correct the values and join for real.
+# A valid name is not enough when the sail number is missing.
 - tapOn:
     id: "e2e-register-boat-competitor-name"
 - eraseText: 10
 - inputText: "E2E Sailor"
 - tapOn:
     id: "e2e-register-boat-sail-number"
-- eraseText: 10
+- eraseText: 20
+- hideKeyboard
+- tapOn:
+    text: "ADD BOAT"
+    below: "MORE"
+- extendedWaitUntil:
+    visible: "Field is required."
+    timeout: 10000
+- assertVisible:
+    text: "ADD BOAT"
+# Both required fields now valid: the real join must succeed.
+- tapOn:
+    id: "e2e-register-boat-sail-number"
 - inputText: "GER 4711"
 - hideKeyboard
 - tapOn:

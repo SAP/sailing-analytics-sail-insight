@@ -2,6 +2,7 @@
 # start line (SFP/SFB) and windward mark (W) of R1 at simulated GPS positions,
 # and start R1 now. Start competitor tracking first so unsaved marks open
 # with a GPS fix; the emulator holds position south of the line until sailing.
+# Ends with the event's QR code on the screen, for e2e/regatta.sh to read.
 # Started by e2e/regatta.sh with MAESTRO_REGATTA_NAME.
 appId: ${APP_ID}
 ---
@@ -75,3 +76,12 @@ appId: ${APP_ID}
 - tapOn:
     text: "Tracking"
 - runFlow: ../subflows/tracking-started.yaml
+- tapOn:
+    text: "Events"
+- extendedWaitUntil:
+    visible: "Event Overview"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "COMPETITOR LIST"
+    direction: DOWN
+- waitForAnimationToEnd

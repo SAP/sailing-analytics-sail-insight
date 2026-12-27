@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Server side of the two-device regatta E2E (e2e/regatta.sh).
-//   invite  REGATTA_NAME  prints the invitation deep link the organizer's QR code encodes
-//   verify  REGATTA_NAME  waits until the server has tracked R1 with both boats and prints a summary
+//   invite                reads a screenshot of the organizer's QR code and prints its invitation as a deep link
+//   verify  REGATTA_NAME  waits until the server ranks both boats in R1 as expected and prints a summary
 //   sail    SERIAL:SPEED  [SERIAL:SPEED ...]  moves each emulator's GPS along the R1 course in real time
 //   hold    SERIAL [SERIAL ...]   keeps the emulators' GPS south of the start line (until killed)
 // Uses the organizer's own account (the E2E run's account) and public REST endpoints only.
@@ -27,19 +27,13 @@ const login = async () => {
   return token
 }
 
-const trackedEvent = async (token, name) => {
-  const { trackedEvents } = await call('/sailingserver/api/v1/trackedevents?includeArchived=true', { token })
-  const event = trackedEvents.find(e => e.leaderboardName === name)
-  if (!event) throw new Error(`Event ${name} not found among the organizer's events`)
-  return event
-}
-
-// Same link as the organizer's QR code (SessionDetail qrCodeLink), with the app's URL scheme
-// so it opens the installed dev app directly instead of the Branch web page.
-const inviteLink = (event) => {
-  const query = new URLSearchParams({ event_id: event.eventId, leaderboard_name: event.leaderboardName, secret: event.regattaSecret })
-  const checkinUrl = `${base}/tracking/checkin?${query.toString()}`
-  return `${scheme}://open?checkinUrl=${encodeURIComponent(checkinUrl)}`
+// The link in the QR code goes through the Branch web page; the app's URL scheme opens the
+// installed dev app directly.
+const inviteLink = (screenshot) => {
+  const { data, width, height } = require('pngjs').PNG.sync.read(screenshot)
+  const code = require('jsqr')(new Uint8ClampedArray(data), width, height)
+  if (!code) throw new Error("The organizer's screen shows no readable QR code")
+  return `${scheme}://open?checkinUrl=${encodeURIComponent(new URL(code.data).searchParams.get('checkinUrl'))}`
 }
 
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms))
@@ -47,8 +41,8 @@ const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms))
 const leaderboard = (token, name) =>
   call(`/sailingserver/api/v2/leaderboards/${encodeURIComponent(name)}?raceDetails=ALL`, { token })
 
-// R1 must be scored for both boats: both have a rank, and with WINNER (if set) first.
-const verify = async (token, name, { timeoutMs = 300000, winner = process.env.E2E_REGATTA_WINNER } = {}) => {
+// Both boats must have finished R1, the organizer's (faster) one first.
+const verify = async (token, name, { timeoutMs = 300000 } = {}) => {
   const deadline = Date.now() + timeoutMs
   let summary
   while (Date.now() < deadline) {
@@ -60,15 +54,11 @@ const verify = async (token, name, { timeoutMs = 300000, winner = process.env.E2
         points: r1.totalPoints, finished: r1.finished, data: r1.data,
       }
     })
-    const ranked = summary.filter(c => c.rank != null || c.trackedRank != null)
-    if (summary.length >= 2 && ranked.length === summary.length && summary.every(c => c.finished)) {
-      const first = [...summary].sort((a, b) => (a.rank ?? a.trackedRank) - (b.rank ?? b.trackedRank))[0]
-      if (winner && first.name !== winner) throw new Error(`Expected ${winner} to win R1: ${JSON.stringify(summary)}`)
-      return { race: 'R1', competitors: summary }
-    }
+    const result = summary.filter(c => c.finished).map(c => `${c.rank ?? c.trackedRank}. ${c.name} ${c.sailId}`).sort().join(', ')
+    if (result === '1. Organizer Boat GER 1, 2. Guest Boat DEN 2') return { race: 'R1', competitors: summary }
     await sleep(5000)
   }
-  throw new Error(`R1 was not scored for both boats in time: ${JSON.stringify(summary)}`)
+  throw new Error(`R1 was not scored as expected in time: ${JSON.stringify(summary)}`)
 }
 
 // --- simulated sailing ----------------------------------------------------
@@ -127,7 +117,8 @@ const sailBoat = async (serial, speed, offset) => {
 
 const main = async () => {
   const [command, name, ...more] = process.argv.slice(2)
-  if (!name) throw new Error('Usage: regatta.cjs invite|verify REGATTA_NAME | sail SERIAL:SPEED...')
+  if (command === 'invite') return console.log(inviteLink(require('node:fs').readFileSync(0)))
+  if (!name) throw new Error('Usage: regatta.cjs invite | verify REGATTA_NAME | sail SERIAL:SPEED...')
   if (command === 'hold') {
     // Before tracking starts the device must already be near the course: the tracking
     // library rejects later fixes as a "teleport" from the emulator's default location.
@@ -146,8 +137,7 @@ const main = async () => {
   }
   require('node:child_process').execFileSync(require('node:path').join(__dirname, 'check-owner.sh'), ['backend'])
   const token = await login()
-  if (command === 'invite') console.log(inviteLink(await trackedEvent(token, name)))
-  else if (command === 'verify') console.log(JSON.stringify(await verify(token, name), null, 2))
+  if (command === 'verify') console.log(JSON.stringify(await verify(token, name), null, 2))
   else throw new Error(`Unknown command ${command}`)
 }
 

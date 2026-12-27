@@ -11,6 +11,8 @@ onFlowComplete:
       commands:
         - back
 ---
+- tapOn:
+    text: "Tracking"
 - assertVisible: "My Rank"
 - tapOn: "My Rank"
 - extendedWaitUntil:

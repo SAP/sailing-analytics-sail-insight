@@ -1,7 +1,9 @@
-# Runs before every area: registers the run's account, shows its profile, logs out
-# and in again. The brand-new account sees no events and both next actions.
+# Registers an account, shows its profile, logs out and in again. The brand-new account sees no events and both next actions.
 appId: ${APP_ID}
+onFlowComplete:
+  - clearState
 ---
+- evalScript: ${output.username = 'new' + E2E_USERNAME + Date.now()}
 - launchApp:
     clearState: true
     permissions:
@@ -12,10 +14,10 @@ appId: ${APP_ID}
       text: "REGISTER"
     timeout: 60000
 - runFlow:
-    file: subflows/register.yaml
+    file: ../subflows/register.yaml
     env:
-      USERNAME: ${E2E_USERNAME}
-      EMAIL: ${E2E_EMAIL}
+      USERNAME: ${output.username}
+      EMAIL: "${output.username}@example.test"
 - tapOn:
     text: "Skip"
 
@@ -27,9 +29,9 @@ appId: ${APP_ID}
 - tapOn:
     text: "Account"
 - extendedWaitUntil:
-    visible: ${E2E_USERNAME}
+    visible: ${output.username}
     timeout: 30000
-- tapOn: ${E2E_USERNAME}
+- tapOn: ${output.username}
 - extendedWaitUntil:
     visible: "LOG OUT"
     timeout: 30000
@@ -45,13 +47,16 @@ appId: ${APP_ID}
     timeout: 30000
 - tapOn:
     text: "LOGIN"
-- runFlow: subflows/fill-login.yaml
+- runFlow:
+    file: ../subflows/fill-login.yaml
+    env:
+      USERNAME: ${output.username}
 - tapOn:
     text: "Account"
 - extendedWaitUntil:
-    visible: ${E2E_USERNAME}
+    visible: ${output.username}
     timeout: 30000
-- assertVisible: ${E2E_USERNAME}
+- assertVisible: ${output.username}
 - tapOn:
     text: "Events"
 - extendedWaitUntil:

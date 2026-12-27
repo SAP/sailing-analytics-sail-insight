@@ -1,4 +1,4 @@
-# Login screen: log in the run's account. Ends on the main tab screen.
+# Login screen: log in USERNAME. Ends on the main tab screen.
 appId: ${APP_ID}
 ---
 - extendedWaitUntil:
@@ -7,8 +7,18 @@ appId: ${APP_ID}
     timeout: 30000
 - tapOn:
     id: "e2e-login-username"
-- setClipboard: ${E2E_USERNAME}
+- setClipboard: ${USERNAME}
 - pasteText
+# On a busy computer the first letter can get lost: correct it.
+- repeat:
+    times: 3
+    while:
+      notVisible:
+        id: "e2e-login-username"
+        text: ${USERNAME}
+    commands:
+      - eraseText: 40
+      - pasteText
 - tapOn:
     id: "e2e-login-password"
 - setClipboard: ${E2E_PASSWORD}

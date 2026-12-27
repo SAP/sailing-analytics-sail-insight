@@ -6,6 +6,7 @@ onFlowComplete:
   - runFlow: ../subflows/network-on.yaml
 ---
 - evalScript: ${output.eventName = 'Handicap ' + E2E_USERNAME + ' ' + Date.now()}
+- runFlow: ../subflows/no-boats.yaml
 - runFlow: ../subflows/login.yaml
 - tapOn:
     text: "Events"

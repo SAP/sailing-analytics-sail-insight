@@ -2,7 +2,7 @@
 # add a mark and delete it again, change the rounding direction and copy the
 # course to the next races. The
 # position and the marks survive saving and reopening. The position is compared to 0.01' (18 m);
-# known-bugs/exact-typed-position.yaml checks every digit.
+# known-bugs-course/exact-typed-position.yaml checks every digit.
 appId: ${APP_ID}
 ---
 - runFlow: ../subflows/open-unsaved-windward-map.yaml

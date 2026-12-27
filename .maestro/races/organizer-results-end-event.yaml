@@ -20,7 +20,10 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: ".*link to the Result Editing Page.*"
     timeout: 10000
-- tapOn: "(?i)don.t show again"
+# Do not wait for a still screen after these taps: the message shows for 2 s only.
+- tapOn:
+    text: "(?i)don.t show again"
+    waitToSettleTimeoutMs: 200
 - extendedWaitUntil:
     visible: "Link copied to clipboard"
     timeout: 10000
@@ -28,7 +31,9 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     notVisible: "Link copied to clipboard"
     timeout: 10000
-- tapOn: "COPY EDIT LINK"
+- tapOn:
+    text: "COPY EDIT LINK"
+    waitToSettleTimeoutMs: 200
 - extendedWaitUntil:
     visible: "Link copied to clipboard"
     timeout: 10000
@@ -84,4 +89,16 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     notVisible: "END EVENT"
     timeout: 30000
+# The server knows it too.
+- evalScript: ${output.finished = false}
+- repeat:
+    times: 15
+    while:
+      true: ${!output.finished}
+    commands:
+      - runScript:
+          file: ../subflows/event-state.js
+          env:
+            EVENT_NAME: ${output.eventName}
+- assertTrue: ${output.finished}
 - takeScreenshot: organizer-event-ended

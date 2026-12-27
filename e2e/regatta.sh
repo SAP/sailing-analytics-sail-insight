@@ -5,7 +5,7 @@
 # simulated GPS; the result is checked in the app and on the server.
 #
 # Needs the backend, Metro and device A like run-on-device.sh. Device B is
-# always a second fresh emulator created for this run.
+# the run's phone "z" (android.sh).
 set -euo pipefail
 # shellcheck source=e2e/lib.sh
 source "$(cd "$(dirname "$0")" && pwd)/lib.sh"
@@ -13,16 +13,14 @@ require_cmd adb
 require_cmd node
 configure_android_serial
 serial_a="$E2E_ANDROID_SERIAL"
-art="$E2E_ARTIFACTS_DIR/regatta"
+art="$E2E_ARTIFACTS_DIR"
 mkdir -p "$art/a" "$art/b"
 
 export MAESTRO_REGATTA_NAME="Regatta $E2E_USERNAME"
 
 # --- device B -------------------------------------------------------------
 require_backend
-# The optional fixed port belongs to device A; let B find a free one.
-E2E_EMULATOR_PORT='' "$ROOT_DIR/e2e/start-emulator.sh" b
-serial_b="$(<"$E2E_WORK_DIR/android-b.serial")"
+serial_b="$(<"$E2E_WORK_DIR/android-z.serial")"
 [[ "$serial_a" != "$serial_b" ]] || die "Regatta requires two distinct emulators."
 for serial in "$serial_a" "$serial_b"; do
   require_avd "$serial"
@@ -35,7 +33,7 @@ log "Regatta: $serial_a (organizer) and $serial_b (sailor)."
 run_on() { # serial artifacts-dir flow...
   local serial="$1" dir="$2"; shift 2
   E2E_ANDROID_SERIAL="$serial" E2E_ARTIFACTS_DIR="$dir" \
-    E2E_REUSE_INSTALLED_APP=1 E2E_FLOWS="$*" "$ROOT_DIR/e2e/run-on-device.sh"
+    E2E_REUSE_INSTALLED_APP=1 "$ROOT_DIR/e2e/run-on-device.sh" "$@"
 }
 
 # --- the regatta ------------------------------------------------------------
@@ -43,9 +41,9 @@ run_on() { # serial artifacts-dir flow...
 node "$ROOT_DIR/e2e/regatta.cjs" hold "$serial_a" "$serial_b" &
 hold_pid=$!
 trap 'kill "$hold_pid" 2>/dev/null || true' EXIT
-run_on "$serial_a" "$art/a/register" "$ROOT_DIR/.maestro/register-account.yaml"
 run_on "$serial_a" "$art/a/setup" "$ROOT_DIR/.maestro/regatta/organizer-setup.yaml"
-MAESTRO_INVITE_LINK="$(node "$ROOT_DIR/e2e/regatta.cjs" invite "$MAESTRO_REGATTA_NAME")"
+# The organizer's phone now shows the QR code: read it like the sailor's camera would.
+MAESTRO_INVITE_LINK="$(adb -s "$serial_a" exec-out screencap -p | node "$ROOT_DIR/e2e/regatta.cjs" invite)"
 export MAESTRO_INVITE_LINK
 run_on "$serial_b" "$art/b/join" "$ROOT_DIR/.maestro/regatta/sailor-join.yaml"
 
@@ -54,12 +52,14 @@ run_on "$serial_b" "$art/b/join" "$ROOT_DIR/.maestro/regatta/sailor-join.yaml"
 kill "$hold_pid" 2>/dev/null || true
 wait "$hold_pid" 2>/dev/null || true
 trap - EXIT
-node "$ROOT_DIR/e2e/regatta.cjs" sail "$serial_a:9" "$serial_b:6" || die "Sailing R1 failed."
+node "$ROOT_DIR/e2e/regatta.cjs" sail "$serial_a:12" "$serial_b:8" || die "Sailing R1 failed."
 
-E2E_REGATTA_WINNER="Organizer Boat" node "$ROOT_DIR/e2e/regatta.cjs" verify "$MAESTRO_REGATTA_NAME" | tee "$art/server-result.json"
-# This known bug needs two boats. Its failure is reported, but the regatta goes on.
-run_on "$serial_a" "$art/a/known-bug" "$ROOT_DIR/.maestro/regatta/known-bug-leaderboard-lists-all-boats.yaml" ||
+node "$ROOT_DIR/e2e/regatta.cjs" verify "$MAESTRO_REGATTA_NAME" | tee "$art/server-result.json"
+# This known bug needs two boats. Only its own failure lets the regatta go on.
+if ! run_on "$serial_a" "$art/a/known-bug" "$ROOT_DIR/.maestro/regatta/known-bug-leaderboard-lists-all-boats.yaml"; then
+  grep -q 'Guest Boat.* is visible' "$art/a/known-bug/maestro-junit.xml" || die 'The known-bug check failed for another reason.'
   echo "${GITHUB_ACTIONS:+::error::}Known-bug check failed (leaderboard right after a rank refresh lists only the own boat); see its JUnit."
+fi
 run_on "$serial_a" "$art/a/results" "$ROOT_DIR/.maestro/regatta/results.yaml"
 require_avd "$serial_b"
 adb -s "$serial_b" shell am start -n "$E2E_APP_ID/.MainActivity" >/dev/null

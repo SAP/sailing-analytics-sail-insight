@@ -1,7 +1,0 @@
-executionOrder:
-  continueOnFailure: true
-  flowsOrder:
-    # Needs an account without boats (it checks the Add Boat form).
-    - competitor-boat-validation
-    # Expects the boat created there; later flows join with other boats.
-    - leaderboard

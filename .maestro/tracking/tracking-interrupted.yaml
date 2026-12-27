@@ -1,6 +1,5 @@
 # Competitor: losing the connection is shown and does not end tracking, nor does
-# leaving the app; tracking can be stopped once back online. (That positions reach
-# the server is checked by the regatta.)
+# leaving the app; the server gets the positions of that time once back online.
 appId: ${APP_ID}
 onFlowComplete:
   - runFlow: ../subflows/network-on.yaml
@@ -10,6 +9,18 @@ onFlowComplete:
     file: ../subflows/start-competitor-tracking.yaml
     env:
       EVENT_NAME: ${output.eventName}
+# The server keeps positions of started races only.
+- tapOn: "Events"
+- extendedWaitUntil:
+    visible: "Event Overview"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "DEFINE RACES"
+    direction: UP
+- tapOn: "DEFINE RACES"
+- runFlow: ../subflows/set-race-time-now.yaml
+- back
+- tapOn: "Tracking"
 - setAirplaneMode: enabled
 - waitForAnimationToEnd:
     timeout: 5000
@@ -17,7 +28,20 @@ onFlowComplete:
     visible: "OFFLINE"
     timeout: 15000
 - assertVisible: "STOP"
+# Sail on offline, first with the app open, then in the background, and back.
+- setLocation:
+    latitude: 54.3505
+    longitude: 10.15
+- runScript: ../subflows/sail-on.js
 - pressKey: Home
+- setLocation:
+    latitude: 54.351
+    longitude: 10.15
+- runScript: ../subflows/sail-on.js
+- setLocation:
+    latitude: 54.35
+    longitude: 10.15
+- runScript: ../subflows/sail-on.js
 - launchApp:
     stopApp: false
 - extendedWaitUntil:
@@ -28,6 +52,18 @@ onFlowComplete:
 - extendedWaitUntil:
     notVisible: "OFFLINE"
     timeout: 30000
+- evalScript: ${output.received = 0}
+- repeat:
+    times: 60
+    while:
+      true: ${output.received < 2}
+    commands:
+      - runScript:
+          file: ../subflows/received-positions.js
+          env:
+            EVENT_NAME: ${output.eventName}
+            LATITUDES: "54.3505,54.351"
+- assertTrue: ${output.received == 2}
 - runFlow: ../subflows/stop-tracking.yaml
 
 # A joined event can also be tracked when there is no connection to begin with.

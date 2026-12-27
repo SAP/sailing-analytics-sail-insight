@@ -91,7 +91,10 @@ onFlowComplete:
     text: "Account"
 - tapOn: "REGISTER"
 - tapOn: "Login. I already have an account.*"
-- runFlow: ../subflows/fill-login.yaml
+- runFlow:
+    file: ../subflows/fill-login.yaml
+    env:
+      USERNAME: ${E2E_USERNAME}
 - tapOn:
     text: "Account"
 - extendedWaitUntil:

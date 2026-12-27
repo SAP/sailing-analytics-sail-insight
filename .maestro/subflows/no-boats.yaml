@@ -1,0 +1,6 @@
+# For a journey that needs an account without boats: deletes them on the server and logs
+# the phone out, so that the next login loads none.
+appId: ${APP_ID}
+---
+- runScript: no-boats.js
+- clearState

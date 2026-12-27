@@ -1,7 +1,7 @@
 # Course editor, selected mark: Location → Define Position On Map → type the
 # position in degrees and decimal minutes (N/E) → Save. SHOWN is the position
 # text the editor must show afterwards; ordinary journeys compare to
-# 0.01' (18 m), known-bugs/exact-typed-position.yaml every digit.
+# 0.01' (18 m), known-bugs-course/exact-typed-position.yaml every digit.
 appId: ${APP_ID}
 ---
 - tapOn: "Location"

@@ -4,6 +4,21 @@ appId: ${APP_ID}
 onFlowComplete:
   - clearState
 ---
+# The bug only shows when the account already has marks: the Inventory tab they add
+# would otherwise appear during the test and hide it. Opening a course creates them.
+- clearState
+- runFlow: ../subflows/login.yaml
+- runFlow:
+    file: ../subflows/create-event.yaml
+    env:
+      EVENT_NAME: ${'Marks ' + E2E_USERNAME + ' ' + Date.now()}
+- tapOn: "DEFINE RACES"
+- tapOn:
+    text: "Define Course"
+    index: 0
+- extendedWaitUntil:
+    visible: ".*Start/Finish Pin.*|Turn on"
+    timeout: 30000
 - evalScript: ${output.eventName = 'Release ' + E2E_USERNAME + ' ' + Date.now()}
 - runFlow:
     file: ../subflows/start-competitor-tracking.yaml

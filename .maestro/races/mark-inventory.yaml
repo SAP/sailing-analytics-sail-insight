@@ -1,5 +1,6 @@
 # Inventory: deleting a mark asks twice, removes it, and it stays deleted
-# after an app restart (i.e. the server really deleted it).
+# after an app restart (i.e. the server really deleted it). In an area whose other
+# journeys add no marks: more would not fit on the screen.
 appId: ${APP_ID}
 ---
 - evalScript: ${output.eventName = 'Marks ' + E2E_USERNAME + ' ' + Date.now()}

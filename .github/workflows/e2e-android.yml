@@ -36,13 +36,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [account, boats, events, course, sailor, known-bugs, regatta]
+        suite: [account, boats, course, events, joining, marks, races, tracking, known-bugs-course, known-bugs-tracking, known-bugs-other, regatta]
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
       E2E_ANDROID_API: "36"
       E2E_ANDROID_ABI: x86_64
       E2E_BACKEND_IMAGE: ${{ inputs.backend_image || 'ghcr.io/sap/sailing-analytics:main-202609252301' }}
+      E2E_GRADLE_WORKERS: "4"
       E2E_HEADLESS: "1"
       E2E_MAESTRO_VERSION: "2.10.0"
 
@@ -63,6 +64,8 @@ jobs:
 
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: false # this workflow does not run on main
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3

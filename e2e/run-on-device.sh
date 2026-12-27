@@ -2,6 +2,7 @@
 set -euo pipefail
 # shellcheck source=e2e/lib.sh
 source "$(cd "$(dirname "$0")" && pwd)/lib.sh"
+(( $# > 0 )) || die "Usage: run-on-device.sh FLOW_OR_DIRECTORY..."
 trap 'exit 130' INT
 trap 'exit 143' TERM
 require_cmd adb
@@ -29,9 +30,7 @@ fi
 require_installed_app "$E2E_ANDROID_SERIAL"
 
 maestro_device_args
-# E2E_FLOWS: space-separated flow files/dirs.
-read -r -a flows <<<"${E2E_FLOWS:?no flows given}"
-log "Running E2E flows (${flows[*]}) as $E2E_USERNAME on Android $(adb -s "$E2E_ANDROID_SERIAL" shell getprop ro.build.version.sdk | tr -d '\r')"
+log "Running E2E flows ($*) as $E2E_USERNAME on Android $(adb -s "$E2E_ANDROID_SERIAL" shell getprop ro.build.version.sdk | tr -d '\r')"
 set +e
 # Device/endpoint options belong to Maestro's root command.
 (cd "$ROOT_DIR" && maestro "${MAESTRO_DEVICE_ARGS[@]}" test \
@@ -45,11 +44,14 @@ set +e
   --test-output-dir "$E2E_ARTIFACTS_DIR/maestro-results" \
   --format junit \
   --output "$E2E_ARTIFACTS_DIR/maestro-junit.xml" \
-  "${flows[@]}")
+  "$@")
 status=$?
 set -e
+# CI uploads this report: a failure message must not show a link (invitations) or the password.
+if [[ -f "$E2E_ARTIFACTS_DIR/maestro-junit.xml" ]]; then
+  perl -pi -e 's{[a-z]+://[^\s<"]+}{(link)}gi; s/\Q$ENV{E2E_PASSWORD}\E/(password)/g' "$E2E_ARTIFACTS_DIR/maestro-junit.xml"
+fi
 adb -s "$E2E_ANDROID_SERIAL" logcat -d >"$E2E_ARTIFACTS_DIR/android-logcat.txt" 2>&1 || true
-
 adb -s "$E2E_ANDROID_SERIAL" shell dumpsys package "$E2E_APP_ID" >"$E2E_ARTIFACTS_DIR/app-package.txt" 2>&1 || true
 if (( status != 0 )); then
   adb -s "$E2E_ANDROID_SERIAL" exec-out screencap -p >"$E2E_ARTIFACTS_DIR/failure.png" 2>/dev/null || true

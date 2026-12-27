@@ -14,7 +14,7 @@ appId: ${APP_ID}
     latitude: 54.35
     longitude: 10.15
 # Get a GPS fix first, as on a phone that is already tracking. Pinging before
-# the first fix is known-bugs/ping-before-gps-fix.yaml.
+# the first fix is known-bugs-course/ping-before-gps-fix.yaml.
 - runFlow:
     file: ../subflows/join-as-competitor.yaml
     env:

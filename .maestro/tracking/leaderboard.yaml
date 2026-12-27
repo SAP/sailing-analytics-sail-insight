@@ -3,6 +3,7 @@
 appId: ${APP_ID}
 ---
 - evalScript: ${output.eventName = 'Board ' + E2E_USERNAME + ' ' + Date.now()}
+- runFlow: ../subflows/no-boats.yaml
 - runFlow:
     file: ../subflows/start-competitor-tracking.yaml
     env:

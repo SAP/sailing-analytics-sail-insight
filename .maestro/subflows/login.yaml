@@ -1,4 +1,4 @@
-# Starts the app as the run's account (registered by register-account.yaml) and
+# Starts the app as the run's account (created by e2e/android.sh) and
 # logs in only if it is not logged in yet. A journey that needs a fresh phone
 # runs clearState first; one that uses another identity runs it on completion.
 # Ends on the main tab screen.
@@ -16,7 +16,10 @@ appId: ${APP_ID}
       true: ${maestro.copiedText == 'LOGIN'}
     commands:
       - tapOn: "LOGIN"
-      - runFlow: fill-login.yaml
+      - runFlow:
+          file: fill-login.yaml
+          env:
+            USERNAME: ${E2E_USERNAME}
 # A failed journey can leave tracking on.
 - runFlow:
     when:

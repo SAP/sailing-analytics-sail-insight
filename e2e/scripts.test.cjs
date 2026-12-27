@@ -119,27 +119,27 @@ async function ownerFixture(t) {
   ok(f.run(`${f.source}; start_owned_process emulator-a "$E2E_ARTIFACTS_DIR/emulator.log" node -e 'setInterval(()=>{},1000)'`, env))
   const apk = path.join(f.env.E2E_WORK_DIR, 'sail-insight-e2e.apk'); makeApk(f.root, apk, ['lib/x86_64/libreactnative.so'])
   f.devices(serial + '\tdevice\nusb\tdevice\n')
-  Object.assign(env, { E2E_FLOWS: 'one.yaml', E2E_ANDROID_SERIAL: serial, E2E_ANDROID_ABI: 'x86_64', FAKE_AVD_NAME: name })
+  Object.assign(env, { E2E_ANDROID_SERIAL: serial, E2E_ANDROID_ABI: 'x86_64', FAKE_AVD_NAME: name })
   return { f, env, name }
 }
 for (const extra of [{ E2E_ANDROID_SERIAL: 'usb' }, { E2E_ANDROID_SERIAL: 'emulator-5554' }, { FAKE_AVD_NAME: 'personal-avd' },
   { E2E_BACKEND_URL: 'http://localhost:9999' }, { FAKE_CONTAINER: 'abcdef012345' }, { E2E_MAESTRO_ADB_HOST: 'other-host' }, { E2E_APP_ID: 'personal.app' }, { BAD_APK_ID: 'personal.app' }]) {
   test('refuses foreign target before device mutation: ' + JSON.stringify(extra), async t => {
     const { f, env } = await ownerFixture(t)
-    assert.notEqual(f.run('e2e/run-on-device.sh', { ...env, ...extra }).status, 0)
+    assert.notEqual(f.run('e2e/run-on-device.sh one.yaml', { ...env, ...extra }).status, 0)
     assert.doesNotMatch(f.calls(), /reverse tcp:| install | uninstall |logcat -c|maestro .*test /)
   })
 }
 test('uses only the run-owned emulator on a multi-device host; propagates Maestro status', async t => {
   const { f, env } = await ownerFixture(t)
-  ok(f.run('e2e/run-on-device.sh', env))
+  ok(f.run('e2e/run-on-device.sh one.yaml', env))
   assert.match(f.calls(), /maestro --device emulator-5556 test /)
   assert.match(f.calls(), /-s emulator-5556 install -r/)
   assert.match(f.calls(), /-s emulator-5556 reverse tcp:8081 tcp:8081/)
   // The backend is not tunnelled: airplane mode must cut it like real networking.
   assert.doesNotMatch(f.calls(), /reverse tcp:8888/)
   assert.doesNotMatch(f.calls(), /uninstall|logcat -c|sail-insight-logs/)
-  assert.equal(f.run('e2e/run-on-device.sh', { ...env, MAESTRO_STATUS: '7' }).status, 7)
+  assert.equal(f.run('e2e/run-on-device.sh one.yaml', { ...env, MAESTRO_STATUS: '7' }).status, 7)
 })
 test('unowned backend is never started, granted a role, or torn down', t => {
   const f = fixture(t)
@@ -162,13 +162,25 @@ test('launcher never accepts real devices, inherited flow lists or pre-existing 
   }
   assert.equal(f.calls(), '')
 })
-test('regatta keeps the first emulator port override out of the second launch', async t => {
+test('every area gets its own phone, the regatta two; only the first uses a fixed port', t => {
+  const f = fixture(t)
+  f.script('start-emulator.sh', 'echo "slot=$1 server=$ANDROID_ADB_SERVER_PORT console=${E2E_EMULATOR_PORT:-}" >>"$CALLS"; [[ "$1" != z ]]')
+  const env = { ...f.env, E2E_ADB_SERVER_PORT: '27247', E2E_EMULATOR_PORT: '5556', E2E_ANDROID_ABI: 'x86_64' }; delete env.E2E_WORK_DIR
+  assert.equal(spawnSync('bash', ['e2e/android.sh', 'course', 'regatta'], { cwd: f.root, env, timeout: 8000 }).status, 1)
+  assert.deepEqual(f.calls().match(/^slot=.*$/mg).sort(), ['slot=a server=27247 console=5556', 'slot=b server=27247 console=', 'slot=z server=27247 console='])
+  assert.doesNotMatch(f.calls(), /maestro .*test /)
+})
+test('refuses unknown areas', t => {
+  const f = fixture(t)
+  for (const args of ['nothing', 'course nothing', 'flows']) assert.equal(f.run('e2e/android.sh ' + args).status, 2)
+  assert.equal(f.calls(), '')
+})
+test('the uploaded report contains neither links nor the password', async t => {
   const { f, env } = await ownerFixture(t)
-  // Stop immediately after observing slot B's launch; no real emulator is started.
-  f.script('start-emulator.sh', 'printf "emulator %s port=%s\\n" "$1" "${E2E_EMULATOR_PORT:-}" >>"$CALLS"; exit 73')
-  const result = f.run('e2e/regatta.sh', { ...env, E2E_EMULATOR_PORT: '5556' })
-  assert.equal(result.status, 73, result.stderr)
-  assert.match(f.calls(), /^emulator b port=$/m)
+  f.mock('maestro', `while [[ "$1" != --output ]]; do shift; done
+echo "<failure>app://open?checkinUrl=http%3A%2F%2Fx%3Fsecret%3Dabc is not $E2E_PASSWORD</failure>" >"$2"`)
+  ok(f.run('e2e/run-on-device.sh one.yaml', { ...env, E2E_PASSWORD: 'E2e-1$!Aa9' }))
+  assert.equal(fs.readFileSync(path.join(f.env.E2E_ARTIFACTS_DIR, 'maestro-junit.xml'), 'utf8'), '<failure>(link) is not (password)</failure>\n')
 })
 test('no inherited cleanup receipt can terminate an unrelated live PID', async t => {
   const { f, env } = await ownerFixture(t)
@@ -204,7 +216,7 @@ test('Docker cleanup uses the original socket even if ambient context and host c
 })
 test('no installed expected package means no Maestro invocation', async t => {
   const { f, env } = await ownerFixture(t)
-  assert.notEqual(f.run('e2e/run-on-device.sh', { ...env, NO_INSTALLED_APP: '1' }).status, 0)
+  assert.notEqual(f.run('e2e/run-on-device.sh one.yaml', { ...env, NO_INSTALLED_APP: '1' }).status, 0)
   assert.doesNotMatch(f.calls(), /maestro .*test /)
 })
 test('build refuses stale APK in ordinary Gradle output; accepts only new exact devDebug output', t => {
@@ -253,7 +265,7 @@ for (const abi of ['arm64-v8a', 'x86_64']) {
 }
 test('device runner rejects mismatched APK ABI before installation or Maestro', async t => {
   const { f, env } = await ownerFixture(t)
-  const result = f.run('e2e/run-on-device.sh', { ...env, E2E_ANDROID_ABI: 'arm64-v8a' })
+  const result = f.run('e2e/run-on-device.sh one.yaml', { ...env, E2E_ANDROID_ABI: 'arm64-v8a' })
   assert.notEqual(result.status, 0)
   assert.match(result.stderr, /no native libraries for arm64-v8a/)
   assert.doesNotMatch(f.calls(), /reverse tcp:| install |maestro .*test /)
@@ -290,7 +302,7 @@ for (const value of ['0', '65536', 'abc', '27247; echo bad']) {
 for (const extra of [{ ADB_SERVER_SOCKET: 'tcp:elsewhere:27247' }, { ANDROID_ADB_SERVER_ADDRESS: 'elsewhere' }, { E2E_MAESTRO_ADB_PORT: '27247' }]) {
   test('custom local server does not allow external targets: ' + JSON.stringify(extra), async t => {
     const { f, env } = await ownerFixture(t)
-    assert.notEqual(f.run('e2e/run-on-device.sh', { ...env, E2E_ADB_SERVER_PORT: '27247', ...extra }).status, 0)
+    assert.notEqual(f.run('e2e/run-on-device.sh one.yaml', { ...env, E2E_ADB_SERVER_PORT: '27247', ...extra }).status, 0)
     assert.doesNotMatch(f.calls(), /reverse tcp:| install |maestro .*test /)
   })
 }
@@ -301,7 +313,7 @@ function maestroKey(dir) {
 }
 test('custom ADB server without a Maestro ADB key fails before Maestro instead of waiting for authorization', async t => {
   const { f, env } = await ownerFixture(t)
-  const result = f.run('e2e/run-on-device.sh', { ...env, E2E_ADB_SERVER_PORT: '27247' })
+  const result = f.run('e2e/run-on-device.sh one.yaml', { ...env, E2E_ADB_SERVER_PORT: '27247' })
   assert.notEqual(result.status, 0)
   assert.match(result.stderr, /needs .*adbkey/)
   assert.doesNotMatch(f.calls(), /maestro .*test /)
@@ -312,27 +324,20 @@ test('custom ADB server uses the owned emulator direct endpoint for Maestro', as
   // Log the environment seen by the real shell entry point, not just its args.
   const adb = fs.readFileSync(path.join(f.root, 'bin/adb'), 'utf8')
   fs.writeFileSync(path.join(f.root, 'bin/adb'), adb.replace('set -eu', 'set -eu\necho "server=$ANDROID_ADB_SERVER_PORT" >>"$CALLS"'))
-  const result = f.run('e2e/run-on-device.sh', { ...env, E2E_ADB_SERVER_PORT: '27247' })
+  const result = f.run('e2e/run-on-device.sh one.yaml', { ...env, E2E_ADB_SERVER_PORT: '27247' })
   ok(result)
   assert.match(f.calls(), /server=27247/)
   assert.doesNotMatch(f.calls(), /server=5037/)
   assert.match(f.calls(), /maestro --platform android --host 127.0.0.1 --port 5557 test /)
   assert.doesNotMatch(f.calls(), /maestro .*--port (27247|5037) /)
-  assert.equal(f.run('e2e/run-on-device.sh', { ...env, E2E_ADB_SERVER_PORT: '27247', MAESTRO_STATUS: '7' }).status, 7)
+  assert.equal(f.run('e2e/run-on-device.sh one.yaml', { ...env, E2E_ADB_SERVER_PORT: '27247', MAESTRO_STATUS: '7' }).status, 7)
 })
 test('custom ADB server still rejects a foreign emulator', async t => {
   const { f, env } = await ownerFixture(t)
-  assert.notEqual(f.run('e2e/run-on-device.sh', { ...env, E2E_ADB_SERVER_PORT: '27247', FAKE_AVD_NAME: 'personal-avd' }).status, 0)
+  assert.notEqual(f.run('e2e/run-on-device.sh one.yaml', { ...env, E2E_ADB_SERVER_PORT: '27247', FAKE_AVD_NAME: 'personal-avd' }).status, 0)
   assert.doesNotMatch(f.calls(), /reverse tcp:| install |maestro .*test /)
 })
-test('regatta second launch inherits the selected ADB server, not first console port', async t => {
-  const { f, env } = await ownerFixture(t)
-  f.script('start-emulator.sh', 'echo "slot=$1 server=$ANDROID_ADB_SERVER_PORT console=${E2E_EMULATOR_PORT:-}" >>"$CALLS"; exit 73')
-  const result = f.run('e2e/regatta.sh', { ...env, E2E_ADB_SERVER_PORT: '27247', E2E_EMULATOR_PORT: '5556' })
-  assert.equal(result.status, 73)
-  assert.match(f.calls(), /^slot=b server=27247 console=$/m)
-})
-test('smoke with ps denied launches, verifies, installs on and cleans up only its own AVD', t => {
+test('a run with ps denied launches, verifies, installs on and cleans up only its own AVD', t => {
   const f = fixture(t), sdk = f.env.ANDROID_HOME
   for (const file of ['platform-tools/adb', 'platforms/android-36/android.jar', 'system-images/android-36/google_apis_playstore/x86_64/package.xml']) {
     const target = path.join(sdk, file)
@@ -354,7 +359,7 @@ while true; do sleep 0.1; done`)
   f.devices('emulator-5554\toffline\nusb\tdevice\n')
   const env = { ...f.env, E2E_ANDROID_ABI: 'x86_64', E2E_ADB_SERVER_PORT: '27247',
     E2E_MAESTRO_HOME: maestroKey(fs.mkdtempSync(path.join(f.root, 'maestro-home-'))) }; delete env.E2E_WORK_DIR
-  ok(spawnSync('bash', ['e2e/android.sh', 'smoke'], { cwd: f.root, env, encoding: 'utf8', timeout: 12000 }))
+  ok(spawnSync('bash', ['e2e/android.sh', 'flows', '.maestro/account/auth-login-validation.yaml'], { cwd: f.root, env, encoding: 'utf8', timeout: 12000 }))
   assert.match(f.calls(), /-s emulator-5556 shell getprop ro\.boot\.qemu\.avd_name[\s\S]*-s emulator-5556 install -r/)
   assert.match(f.calls(), /maestro --platform android --host 127.0.0.1 --port 5557 test .*auth-login-validation.yaml/)
   assert.match(f.calls(), /^owned-emulator-stopped$/m)
@@ -364,7 +369,7 @@ while true; do sleep 0.1; done`)
 test('a stale receipt and matching AVD name cannot authorize install', async t => {
   const { f, env } = await ownerFixture(t)
   ok(f.run(`${f.source}; stop_owned_process emulator-a`, env))
-  const result = f.run('e2e/run-on-device.sh', env)
+  const result = f.run('e2e/run-on-device.sh one.yaml', env)
   assert.notEqual(result.status, 0)
   assert.match(result.stderr, /no live child/)
   assert.doesNotMatch(f.calls(), /reverse tcp:| install |maestro .*test /)
@@ -384,4 +389,18 @@ test('E2E Metro keeps its transform cache inside the run directory', () => {
     assert.notEqual(missing.status, 0)
     assert.match(fs.readFileSync(path.join(__dirname, 'start-metro.sh'), 'utf8'), /--config "\$ROOT_DIR\/e2e\/metro-e2e\.config\.cjs"/)
   } finally { fs.rmSync(work, { recursive: true, force: true }) }
+})
+
+test('positional flow paths retain embedded whitespace', async t => {
+  const { f, env } = await ownerFixture(t)
+  // Maestro receives exactly one argument for this target.
+  f.mock('maestro', 'printf "arg=<%s>\\n" "$@" >>"$CALLS"')
+  ok(f.run('e2e/run-on-device.sh "/tmp/path with spaces/one.yaml"', env))
+  assert.match(f.calls(), /^arg=<\/tmp\/path with spaces\/one\.yaml>$/m)
+})
+test('reads the invitation from a screenshot of the QR code', async () => {
+  const checkinUrl = 'http://10.0.2.2:8888/tracking/checkin?event_id=1&leaderboard_name=A%20B&secret=s'
+  const screenshot = await require('qrcode').toBuffer('https://app.example/invite?checkinUrl=' + encodeURIComponent(checkinUrl))
+  assert.equal(execFileSync('node', [path.join(__dirname, 'regatta.cjs'), 'invite'], { input: screenshot, encoding: 'utf8' }),
+    `orgsailyachtresearchsailinsight://open?checkinUrl=${encodeURIComponent(checkinUrl)}\n`)
 })

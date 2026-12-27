@@ -7,7 +7,9 @@ appId: ${APP_ID}
 - assertVisible: "STOP"
 - assertVisible: "My Rank"
 - extendedWaitUntil:
-    visible: "1"
+    visible:
+      text: "1"
+      below: "My Rank"
     timeout: 60000
 - takeScreenshot: regatta-organizer-tracking-after-race
 - tapOn: "My Rank"

@@ -1,5 +1,5 @@
 # Regatta, device B: a sailor without an account opens the invitation link
-# (what scanning the organizer's QR code does), joins with a new boat and
+# read from the organizer's QR code, joins with a new boat and
 # starts tracking from the Tracking tab. MAESTRO_INVITE_LINK comes from e2e/regatta.cjs.
 appId: ${APP_ID}
 ---

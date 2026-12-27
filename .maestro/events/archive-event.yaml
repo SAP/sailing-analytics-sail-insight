@@ -19,4 +19,16 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     notVisible: ${output.eventName}
     timeout: 15000
+# The server knows it too.
+- evalScript: ${output.archived = false}
+- repeat:
+    times: 15
+    while:
+      true: ${!output.archived}
+    commands:
+      - runScript:
+          file: ../subflows/event-state.js
+          env:
+            EVENT_NAME: ${output.eventName}
+- assertTrue: ${output.archived}
 - takeScreenshot: archive-event-archived

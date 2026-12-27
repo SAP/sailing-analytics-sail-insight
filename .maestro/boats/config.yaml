@@ -1,5 +1,0 @@
-executionOrder:
-  continueOnFailure: true
-  flowsOrder:
-    # Joins with the account's first boat, which must not have a handicap yet.
-    - handicap-edit-competitor
