@@ -1,5 +1,5 @@
-# Organizer: SHARE EVENT hands the event's SAP Sailing Analytics link to another
-# app and opens the overall leaderboard. (INVITE COMPETITORS is not tapped: it
+# Organizer: SHARE EVENT and the share icon in the header offer the same choices: hand the event's SAP Sailing Analytics link to another
+# app or open the overall leaderboard. (INVITE COMPETITORS is not tapped: it
 # creates a link at the production Branch.io service.)
 appId: ${APP_ID}
 ---
@@ -19,7 +19,9 @@ appId: ${APP_ID}
     visible: "(?s).*Check out the following regatta:.*${output.eventName}.*"
     timeout: 15000
 - back
-- tapOn: "SHARE EVENT"
+# The icon has no text.
+- tapOn:
+    point: "93%,9%"
 - tapOn: "Visit Overall Leaderboard"
 # It opens in the browser (the page itself is the server's, not the app's).
 - extendedWaitUntil:

@@ -350,6 +350,7 @@ while true; do sleep 0.1; done`)
   f.script('prepare.sh', `cp '${apk}' "$E2E_WORK_DIR/sail-insight-e2e.apk"
   echo 0123456789ab >"$E2E_WORK_DIR/backend.owner"
   echo unix:///var/run/docker.sock >"$E2E_WORK_DIR/docker.endpoint"`)
+  fs.writeFileSync(path.join(f.root, 'e2e/camera-image.cjs'), '')
   f.devices('emulator-5554\toffline\nusb\tdevice\n')
   const env = { ...f.env, E2E_ANDROID_ABI: 'x86_64', E2E_ADB_SERVER_PORT: '27247',
     E2E_MAESTRO_HOME: maestroKey(fs.mkdtempSync(path.join(f.root, 'maestro-home-'))) }; delete env.E2E_WORK_DIR

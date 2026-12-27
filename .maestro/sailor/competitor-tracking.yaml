@@ -14,6 +14,8 @@ appId: ${APP_ID}
 - takeScreenshot: competitor-tracking-running
 - tapOn: "STOP"
 - assertVisible: "Do you really want to stop tracking?"
+- tapOn: "CANCEL"
+- tapOn: "STOP"
 - tapOn: "YES"
 - extendedWaitUntil:
     visible: "Welcome to\\s+Sail Insight"

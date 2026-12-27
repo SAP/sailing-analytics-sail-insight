@@ -19,4 +19,5 @@ appId: ${APP_ID}
 - hideKeyboard
 - tapOn:
     text: "ADD BOAT"
-    below: "MORE"
+    below:
+      id: "e2e-register-boat-class"

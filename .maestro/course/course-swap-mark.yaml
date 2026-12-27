@@ -1,5 +1,5 @@
-# Organizer: use another mark from the inventory in the course. Android's Back
-# offers to save or to drop the unsaved change; both do what they say.
+# Organizer: use another mark from the inventory in the course. Cancel and Android's
+# Back ask what to do with the unsaved change; every answer does what it says.
 appId: ${APP_ID}
 ---
 - evalScript: ${output.eventName = 'Swap ' + E2E_USERNAME + ' ' + Date.now()}
@@ -17,6 +17,21 @@ appId: ${APP_ID}
       visible: "Turn on"
     commands:
       - tapOn: "Turn on"
+- runFlow: ../subflows/swap-windward-mark.yaml
+- tapOn: "Cancel"
+- assertVisible: "Are you sure?"
+- tapOn: "NO"
+- assertVisible: "[(]L[)] Leeward Mark"
+- tapOn: "Cancel"
+- tapOn: "YES"
+- extendedWaitUntil:
+    visible: "Race Overview"
+    timeout: 30000
+- assertNotVisible: "S-•-F"
+
+- tapOn:
+    text: "Define Course"
+    index: 0
 - runFlow: ../subflows/swap-windward-mark.yaml
 - back
 - extendedWaitUntil:
@@ -38,16 +53,21 @@ appId: ${APP_ID}
     visible: "You made changes that are not saved yet."
     timeout: 10000
 - tapOn: "Save changes"
-# Where the app goes then is checked by known-bugs/course-back-save-skips-screen.yaml.
 - extendedWaitUntil:
-    visible: "(Race|Event) Overview"
+    notVisible: "You made changes that are not saved yet."
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible: "Race Course"
     timeout: 30000
-- waitForAnimationToEnd
-- runFlow:
-    when:
-      visible: "DEFINE RACES"
-    commands:
-      - tapOn: "DEFINE RACES"
+# Which screen follows is checked by known-bugs/course-back-save-skips-screen.yaml;
+# here a restart leads back to the course.
+- launchApp
+- extendedWaitUntil:
+    visible: "Events"
+    timeout: 60000
+- tapOn: "Events"
+- tapOn: ${output.eventName}
+- tapOn: "DEFINE RACES"
 - tapOn:
     text: "S-•-F"
     index: 0

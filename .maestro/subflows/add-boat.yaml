@@ -23,6 +23,9 @@ appId: ${APP_ID}
 - eraseText: 20
 - inputText: ${SAIL_NUMBER}
 - hideKeyboard
+- tapOn: "Boat name / Club / Sponsor"
+- inputText: "E2E Club"
+- hideKeyboard
 - scrollUntilVisible:
     element:
       text: "SAVE"

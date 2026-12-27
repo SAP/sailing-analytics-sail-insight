@@ -1,0 +1,59 @@
+# Tracking tab, START TRACKING: an event the sailor has not joined yet is joined
+# first and then tracked; CREATE A NEW EVENT in that list opens the event form.
+appId: ${APP_ID}
+---
+- evalScript: ${output.eventName = 'Late ' + E2E_USERNAME + ' ' + Date.now()}
+- runFlow: ../subflows/login.yaml
+- runFlow:
+    file: ../subflows/create-event.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+- setLocation:
+    latitude: 54.35
+    longitude: 10.15
+- tapOn:
+    text: "Tracking"
+- tapOn:
+    text: "START TRACKING"
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: ${output.eventName}
+    timeout: 30000
+- tapOn: ${output.eventName}
+- extendedWaitUntil:
+    visible: "OK|JOIN RACE"
+    timeout: 30000
+# The app's background-location notice, once per installation.
+- runFlow:
+    when:
+      visible: "OK"
+    commands:
+      - tapOn: "OK"
+- extendedWaitUntil:
+    visible: "JOIN RACE"
+    timeout: 30000
+- tapOn: "JOIN RACE"
+- waitForAnimationToEnd:
+    timeout: 10000
+# An account without a boat adds one now.
+- runFlow:
+    when:
+      visible:
+        id: "e2e-register-boat-competitor-name"
+    file: ../subflows/register-boat.yaml
+    env:
+      COMPETITOR_NAME: "Late Sailor"
+      SAIL_NUMBER: "GER 12"
+- runFlow: ../subflows/tracking-started.yaml
+- runFlow: ../subflows/stop-tracking.yaml
+- tapOn:
+    text: "START TRACKING"
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: "(?i)for which event.*"
+    timeout: 30000
+- tapOn: "CREATE A NEW EVENT"
+- extendedWaitUntil:
+    visible:
+      id: "e2e-event-venue"
+    timeout: 30000

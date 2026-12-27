@@ -24,8 +24,10 @@ appId: ${APP_ID}
     direction: DOWN
 - tapOn:
     id: "e2e-register-boat-class"
-- inputText: "Laser 2"
+- inputText: "Laser"
 - hideKeyboard
+# Pick the class from the suggestions.
+- tapOn: "Laser 2"
 - tapOn:
     text: "ADD BOAT"
     below: "MORE"

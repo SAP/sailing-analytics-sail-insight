@@ -7,9 +7,7 @@ appId: ${APP_ID}
     file: ../subflows/enter-map-coordinate.yaml
     env: { LAT_DEG: "54", LAT_MIN: "22.555", LON_DEG: "10", LON_MIN: "12.555" }
 - waitForAnimationToEnd
-- copyTextFrom:
-    id: "e2e-latitude-minutes"
-- evalScript: ${output.before = maestro.copiedText}
+# Dragging the map up moves the mark south, by far more than the 0.001' drift.
 - swipe:
     start: "50%,75%"
     end: "50%,55%"
@@ -17,7 +15,8 @@ appId: ${APP_ID}
 - waitForAnimationToEnd
 - copyTextFrom:
     id: "e2e-latitude-minutes"
-- assertTrue: ${maestro.copiedText != output.before}
+- evalScript: ${output.minutes = maestro.copiedText}
+- assertTrue: ${Number(output.minutes) < 22.5}
 # The switches have no text; N/S is above W/E. One jumps back if the map is still
 # moving when it is tapped, so look and tap again.
 - repeat:
@@ -47,6 +46,8 @@ appId: ${APP_ID}
     timeout: 30000
 - copyTextFrom: "S 54° .*"
 - evalScript: ${output.position = maestro.copiedText}
+# Switching the hemisphere keeps the dragged position.
+- assertTrue: ${Math.abs(Number(output.position.split(' ')[2].replace("'", '')) - Number(output.minutes)) < 0.01}
 - tapOn: "Save"
 - extendedWaitUntil:
     visible: "S-•-F"
@@ -63,3 +64,21 @@ appId: ${APP_ID}
     visible: ${output.position}
     timeout: 10000
 - takeScreenshot: course-map-reopened
+
+# Cancel drops another move after a question.
+- tapOn: "Define Position On Map"
+- extendedWaitUntil:
+    visible:
+      id: "e2e-latitude-degrees"
+    timeout: 30000
+- waitForAnimationToEnd
+- swipe:
+    start: "50%,75%"
+    end: "50%,55%"
+- waitForAnimationToEnd
+- tapOn: "Cancel"
+- assertVisible: "Are you sure?"
+- tapOn: "YES"
+- extendedWaitUntil:
+    visible: ${output.position}
+    timeout: 10000

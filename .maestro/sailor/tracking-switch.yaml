@@ -56,12 +56,15 @@ appId: ${APP_ID}
     text: "START TRACKING"
     retryTapIfNoChange: true
 - runFlow: ../subflows/tracking-started.yaml
-# The tracked event is the second one now: its overview offers no start.
+# The tracked event is the second one now: its overview leads back to the tracking.
 - tapOn:
     text: "Events"
 - scrollUntilVisible:
     element: "VIEW TRACKING"
     direction: DOWN
-- tapOn:
-    text: "Tracking"
+    centerElement: true
+- tapOn: "VIEW TRACKING"
+- extendedWaitUntil:
+    visible: "STOP"
+    timeout: 10000
 - runFlow: ../subflows/stop-tracking.yaml

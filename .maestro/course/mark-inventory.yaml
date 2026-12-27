@@ -37,6 +37,9 @@ appId: ${APP_ID}
 - tapOn: ".*Reaching Mark"
 - tapOn: "DELETE MARK"
 - assertVisible: ".*irretrievably delete Reaching Mark.*"
+- tapOn: "NO"
+- tapOn: ".*Reaching Mark"
+- tapOn: "DELETE MARK"
 - tapOn: "YES"
 - extendedWaitUntil:
     notVisible: ".*Reaching Mark"

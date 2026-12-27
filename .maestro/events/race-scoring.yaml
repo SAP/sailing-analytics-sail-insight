@@ -1,5 +1,5 @@
 # Organizer, Race Overview: a discard ("discard after race 2") is stored on the
-# server's leaderboard and can be removed again; a started race opens its
+# server's leaderboard and can be changed and removed again; a started race opens its
 # SAP Sailing Analytics race page inside the app.
 appId: ${APP_ID}
 ---
@@ -32,6 +32,21 @@ appId: ${APP_ID}
           env:
             EVENT_NAME: ${output.eventName}
 - assertTrue: ${output.discards == '2'}
+
+# Tap the discard → 3.
+- tapOn:
+    point: "10%,35%"
+- tapOn: "3"
+- repeat:
+    while:
+      true: ${output.discards != '3'}
+    times: 10
+    commands:
+      - runScript:
+          file: ../subflows/leaderboard-discards.js
+          env:
+            EVENT_NAME: ${output.eventName}
+- assertTrue: ${output.discards == '3'}
 
 # Tap the discard → Remove: the server has no discard any more.
 - tapOn:

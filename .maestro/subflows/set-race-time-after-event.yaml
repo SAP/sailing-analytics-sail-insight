@@ -1,0 +1,32 @@
+# Race Overview: set R1's start to a later year than the event's. Ends on the question
+# about the event dates.
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible: "R1"
+    timeout: 30000
+- tapOn:
+    text: "Set Time"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "android:id/numberpicker_input"
+    timeout: 10000
+# The wheels are month, day and year.
+- swipe:
+    from:
+      id: "android:id/numberpicker_input"
+      index: 2
+    direction: UP
+- waitForAnimationToEnd
+- tapOn:
+    id: "android:id/button1"
+- extendedWaitUntil:
+    visible:
+      id: "android:id/divider"
+    timeout: 10000
+- tapOn:
+    id: "android:id/button1"
+- extendedWaitUntil:
+    visible: "This start time is outside the date range.*"
+    timeout: 10000

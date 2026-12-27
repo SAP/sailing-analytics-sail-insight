@@ -1,4 +1,5 @@
-# Login form feedback: empty fields and wrong credentials must be explained.
+# Login form: empty fields and wrong credentials are explained, the password can be
+# shown and the privacy policy opens.
 appId: ${APP_ID}
 ---
 - launchApp:
@@ -30,9 +31,19 @@ appId: ${APP_ID}
 - setClipboard: "wrong-password-1A!"
 - pasteText
 - hideKeyboard
+# The eye icon (no text) shows the typed password.
+- assertNotVisible: "wrong-password-1A!"
+- tapOn:
+    point: "93%,56%"
+- assertVisible: "wrong-password-1A!"
 - tapOn:
     text: "LOGIN"
     below: "Password"
 - extendedWaitUntil:
     visible: "The username or password you entered is incorrect"
+    timeout: 30000
+- tapOn: "Privacy Policy"
+- extendedWaitUntil:
+    visible:
+      id: "com.android.chrome:id/.*"
     timeout: 30000

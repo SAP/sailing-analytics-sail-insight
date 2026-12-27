@@ -1,0 +1,29 @@
+# Organizer: a race start after the end of the event. DISCARD keeps the race time and
+# the event dates; PROCEED sets the time and extends the event.
+appId: ${APP_ID}
+---
+- evalScript: ${output.eventName = 'Extend ' + E2E_USERNAME + ' ' + Date.now()}
+- runFlow: ../subflows/login.yaml
+- runFlow:
+    file: ../subflows/create-event.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+- tapOn: "DEFINE RACES"
+- runFlow: ../subflows/set-race-time-after-event.yaml
+- tapOn: "DISCARD"
+- waitForAnimationToEnd
+- assertNotVisible: "GO TO SAP SAILING ANALYTICS"
+- back
+- extendedWaitUntil:
+    visible: "\\d\\d/\\d\\d/\\d{4}"
+    timeout: 30000
+- tapOn: "DEFINE RACES"
+- runFlow: ../subflows/set-race-time-after-event.yaml
+- tapOn: "PROCEED"
+- extendedWaitUntil:
+    visible: "GO TO SAP SAILING ANALYTICS"
+    timeout: 30000
+- back
+- extendedWaitUntil:
+    visible: "\\d\\d/\\d\\d/.* - \\d\\d/\\d\\d/\\d{4}"
+    timeout: 30000

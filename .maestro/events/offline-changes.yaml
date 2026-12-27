@@ -1,0 +1,65 @@
+# Organizer without a connection: saving a course, setting a race time and joining are
+# each answered with a message. Once online again, the course can be saved.
+appId: ${APP_ID}
+onFlowComplete:
+  - runFlow: ../subflows/network-on.yaml
+---
+- evalScript: ${output.eventName = 'Offline ' + E2E_USERNAME + ' ' + Date.now()}
+- runFlow: ../subflows/login.yaml
+- runFlow:
+    file: ../subflows/create-event.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+- tapOn: "DEFINE RACES"
+- tapOn:
+    text: "Define Course"
+    index: 0
+- runFlow:
+    when:
+      visible: "Turn on"
+    commands:
+      - tapOn: "Turn on"
+- runFlow: ../subflows/swap-windward-mark.yaml
+- setAirplaneMode: enabled
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn: "Save"
+- assertVisible: "Network connection required to perform this action"
+- takeScreenshot: offline-changes-course
+- setAirplaneMode: disabled
+# The app needs a moment to notice the connection.
+- repeat:
+    times: 5
+    while:
+      visible: "Race Course"
+    commands:
+      - tapOn: "Save"
+      - extendedWaitUntil:
+          notVisible: "Race Course"
+          timeout: 12000
+          optional: true
+- extendedWaitUntil:
+    visible: "S-•-F"
+    timeout: 30000
+
+- setAirplaneMode: enabled
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    text: "Set Time"
+    index: 0
+- assertVisible: "Network connection required to perform this action"
+- back
+- scrollUntilVisible:
+    element: "JOIN AS COMPETITOR"
+    direction: DOWN
+    centerElement: true
+- tapOn: "JOIN AS COMPETITOR"
+- extendedWaitUntil:
+    visible: "JOIN RACE"
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible: "Network connection required to perform this action"
+    timeout: 15000
+- tapOn: "JOIN RACE"
+- assertVisible: "Network connection required to perform this action"

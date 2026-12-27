@@ -56,8 +56,10 @@ while printf '%s\n' "$devices" | awk -v serial="emulator-$port" '$1==serial {fou
   (( port <= 5682 )) || die "No free emulator port."
 done
 export E2E_ANDROID_SERIAL="emulator-$port" ANDROID_SERIAL="emulator-$port"
+# The phones of one run share the camera picture.
+[[ -f "$E2E_WORK_DIR/camera.png" ]] || node "$ROOT_DIR/e2e/camera-image.cjs" "$E2E_WORK_DIR/camera.png" || die 'Cannot create the camera picture.'
 # Disable Vulkan: SwiftShader Vulkan can fail allocating color buffers on macOS.
-opts=(-adb-path "$(command -v adb)" -memory 4096 -avd "$avd" -port "$port" -no-snapshot -no-boot-anim -no-audio -gpu "${E2E_EMULATOR_GPU:-swiftshader_indirect}" -feature -Vulkan -camera-back none -camera-front none)
+opts=(-adb-path "$(command -v adb)" -memory 4096 -avd "$avd" -port "$port" -no-snapshot -no-boot-anim -no-audio -gpu "${E2E_EMULATOR_GPU:-swiftshader_indirect}" -feature -Vulkan -camera-back "imagefile:$E2E_WORK_DIR/camera.png" -camera-front emulated)
 [[ "${E2E_HEADLESS:-0}" != "1" ]] || opts+=(-no-window)
 # On failure/signals stop only the process this invocation started. On success
 # it stays alive for run-on-device.sh; cleanup.sh stops it.

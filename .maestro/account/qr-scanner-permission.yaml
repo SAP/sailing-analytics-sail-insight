@@ -1,5 +1,5 @@
-# SCAN A QR-CODE without camera permission explains why. (The test emulators have
-# no camera, so scanning itself is not covered here.)
+# SCAN A QR-CODE without camera permission explains why. Scanning itself:
+# sailor/qr-scan.yaml.
 appId: ${APP_ID}
 ---
 - launchApp:

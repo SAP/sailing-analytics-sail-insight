@@ -1,4 +1,4 @@
-# A new sailor registers and adds their boat in the onboarding right away.
+# A new sailor registers and adds their boat, with a handicap, in the onboarding right away.
 appId: ${APP_ID}
 onFlowComplete:
   - clearState
@@ -17,6 +17,16 @@ onFlowComplete:
     env:
       USERNAME: ${output.username}
       EMAIL: "${output.username}@example.test"
+- tapOn: "MORE"
+- tapOn:
+    text: "Handicap"
+    index: 1
+- inputText: "105"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "e2e-register-boat-competitor-name"
+    direction: UP
 - runFlow:
     file: ../subflows/register-boat.yaml
     env:
@@ -32,4 +42,7 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: "First Boat"
     timeout: 30000
-- assertVisible: "GER 1"
+- tapOn: "GER 1"
+- scrollUntilVisible:
+    element: "105"
+    direction: DOWN

@@ -1,5 +1,5 @@
-# Organizer: an event over several weeks with five races and a discard after
-# race 3, all set on the Create Event screen.
+# Organizer: an event next month with five races and a discard after race 3, all set
+# on the Create Event screen. It cannot be tracked before it starts.
 appId: ${APP_ID}
 ---
 - evalScript: ${output.eventName = 'Options ' + E2E_USERNAME + ' ' + Date.now()}
@@ -23,8 +23,13 @@ appId: ${APP_ID}
 - hideKeyboard
 - tapOn:
     text: "\\d\\d/\\d\\d/\\d{4}"
-    index: 1
+    index: 0
 - tapOn: "(?i)next month"
+- tapOn: "10"
+- tapOn: "OK"
+- tapOn:
+    text: "\\d\\d/\\d\\d/\\d{4}"
+    index: 1
 - tapOn: "15"
 - tapOn: "OK"
 - scrollUntilVisible:
@@ -36,7 +41,7 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: "Event Overview"
     timeout: 60000
-- assertVisible: "\\d\\d/\\d\\d/\\d{4} - \\d\\d/15/\\d{4}"
+- assertVisible: "\\d\\d/10/.* - \\d\\d/15/\\d{4}"
 - tapOn: "DEFINE RACES"
 - extendedWaitUntil:
     visible: "R1"
@@ -47,3 +52,14 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element: "R5"
     direction: DOWN
+- back
+- runFlow:
+    file: ../subflows/join-as-competitor.yaml
+    env:
+      COMPETITOR_NAME: "Early Sailor"
+      SAIL_NUMBER: "GER 10"
+- scrollUntilVisible:
+    element: "SHARE EVENT"
+    direction: DOWN
+    centerElement: true
+- assertNotVisible: "START TRACKING"

@@ -34,6 +34,8 @@ appId: ${APP_ID}
     visible: "LOG OUT"
     timeout: 30000
 - tapOn: "LOG OUT"
+- tapOn: "CANCEL"
+- tapOn: "LOG OUT"
 - tapOn: "OK"
 
 # Log back in with the same account.

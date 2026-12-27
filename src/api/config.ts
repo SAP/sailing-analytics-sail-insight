@@ -48,7 +48,7 @@ export interface UrlOptions {
 }
 
 export const urlGenerator = (apiRoot: string, apiSuffix: string) => (path: string) => (options?: UrlOptions) =>
-  `${getE2EBackendUrl() || apiRoot}${apiSuffix}${getPathWithParams(path, options)}`
+  `${/^http/.test(apiRoot) && getE2EBackendUrl() || apiRoot}${apiSuffix}${getPathWithParams(path, options)}`
 
 export const getDataApiGenerator = (serverUrl: string) => urlGenerator(serverUrl , DATA_API_PREFIX)
 export const getSharedDataApiGenerator = (serverUrl: string) => urlGenerator(serverUrl , SHARED_DATA_API_PREFIX)

@@ -75,8 +75,10 @@ appId: ${APP_ID}
     text: "\\d\\d:\\d\\d"
     rightOf: "R1"
 - evalScript: ${output.newTime = maestro.copiedText}
-# The new time is still there after leaving and coming back.
+# The server has the new time: opening the event from the list loads it again.
 - back
+- back
+- tapOn: ${output.eventName}
 - tapOn: "DEFINE RACES"
 - extendedWaitUntil:
     visible:

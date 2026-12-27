@@ -19,19 +19,21 @@ The E2E build alone opts into Metro with `-PsailE2E=true`; ordinary debug APKs r
 ### What the tests may expect
 
 - Every workflow has a passing journey, except those listed under "Not covered". Journeys never expect a wrong result.
-- A known bug gets its own test in `.maestro/known-bugs/` that expects the correct behaviour. Its failure is a result, not a reason to relax the test. Once the bug is fixed the test passes; move it to its area. Until then the CI job `known-bugs` is red; its JUnit result shows whether each test failed at its bug or earlier.
+- A known bug gets its own test in `.maestro/known-bugs/` that expects the correct behaviour. Its failure is a result, not a reason to relax the test. Once the bug is fixed the test passes; move it to its area. Until then the CI job `known-bugs` is red; its JUnit result names the check at which each test failed.
 - Typed mark positions drift by 0.001′ on `main`. Journeys therefore compare them to 0.01′ (18 m); `known-bugs/exact-typed-position.yaml` compares every digit after leaving the field, saving and reopening.
-- The leaderboard bug needs two boats, so it runs as a step of the regatta. Its failure is reported (in CI as an error annotation) without failing the regatta.
+- Tapped quickly or while the map still moves, a N/S or W/E switch can jump back. That does not fail reliably, so it has no test; `course/course-map.yaml` looks and taps again.
+- Right after the phone is online again, a request sometimes gets no answer for a minute or more (opening or saving a course hangs). It does not fail reliably either and may be the emulator's; `events/offline-changes.yaml` saves again.
+- The bug that the leaderboard misses a boat needs two boats, so it runs as a step of the regatta. Its failure is reported (in CI as an error annotation) without failing the regatta.
 
-Not covered: anything that needs a real camera (scanning a QR code, for which the journeys open the link the code contains, and taking a boat photo), INVITE COMPETITORS (it creates links at the production Branch.io service), sending support e-mail, opening an invitation while the app is already running (the journeys start the app with the link), the content of external web pages, and the hidden expert settings (15 taps on the version number; they switch the app to another server).
+Not covered: INVITE COMPETITORS and opening an invitation link while the app is already running (both need the production Branch.io service; the journeys start the app with a link), sending the support e-mail (the mail app is opened), the QR code the app itself draws (the journeys build the same link), the offline messages for adding a boat, editing a competitor and opening the analytics, using a line or gate of another race again, the content of external web pages, and the hidden expert settings (15 taps on the version number; they switch the app to another server).
 
 ### Setup shared by the journeys
 
-A journey tests its own steps, not its setup. The app stays logged in from one journey to the next (`subflows/login.yaml`), and events are created through the API (`subflows/create-event.yaml`); logging in and creating an event in the app have their own journeys. A journey that needs a fresh phone runs `clearState`, and one that uses another identity clears it when it ends. Two journeys need an account without boats, so they run first in `sailor` and only once per run: `competitor-boat-validation` and, right after it, `leaderboard`.
+A journey tests its own steps, not its setup. The app stays logged in from one journey to the next (`subflows/login.yaml`), and events are created through the API (`subflows/create-event.yaml`); logging in and creating an event in the app have their own journeys. The phone's camera shows the QR code of an invitation (`camera-image.cjs`). A journey that needs a fresh phone runs `clearState`, and one that uses another identity clears it when it ends. Two journeys need an account without boats, so they run first in `sailor` and only once per run: `competitor-boat-validation` and, right after it, `leaderboard`.
 
 ### Artifacts
 
-Results are in the run's directory under `e2e/artifacts/`. Treat them as sensitive: command traces, logs and automatic failure screenshots contain the run's credentials and invitation links. CI uploads only JUnit results, `takeScreenshot` images and the regatta's server result. Do not add `takeScreenshot` where a password or a QR code is on screen (Event Overview until the event has ended, Bind with Tracker).
+Results are in the run's directory under `e2e/artifacts/`. Treat them as sensitive: command traces, logs and automatic failure screenshots contain the run's credentials and invitation links. CI uploads only JUnit results, `takeScreenshot` images and the regatta's server result. Do not add `takeScreenshot` where a password or a QR code is on screen (Event Overview until the event has ended, Bind with Tracker, the camera).
 
 ### Local ADB server ports
 

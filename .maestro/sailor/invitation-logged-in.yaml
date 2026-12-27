@@ -1,6 +1,7 @@
 # A sailor with an account of their own opens another organizer's invitation link
 # (what the event's QR code contains) and joins with a new boat. The event is then
-# in their list, in the sailor's view, and the boat is among their boats.
+# in their list, in the sailor's view, can be tracked from there, and the boat is among
+# their boats.
 appId: ${APP_ID}
 onFlowComplete:
   - clearState
@@ -12,8 +13,8 @@ onFlowComplete:
     file: ../subflows/create-event.yaml
     env:
       EVENT_NAME: ${output.eventName}
-- runFlow:
-    file: ../subflows/open-invitation.yaml
+- runScript:
+    file: ../subflows/invite-link.js
     env:
       EVENT_NAME: ${output.eventName}
       MARK_NAME: ""
@@ -62,6 +63,15 @@ onFlowComplete:
     element: ".*Guest Sailor.*"
     direction: DOWN
     centerElement: true
+- scrollUntilVisible:
+    element: "START TRACKING"
+    direction: UP
+    centerElement: true
+- tapOn:
+    text: "START TRACKING"
+    retryTapIfNoChange: true
+- runFlow: ../subflows/tracking-started.yaml
+- runFlow: ../subflows/stop-tracking.yaml
 - tapOn:
     text: "Account"
 - tapOn: "MY BOATS"

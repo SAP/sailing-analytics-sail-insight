@@ -1,9 +1,16 @@
-# Account → My boats: add a boat, rename it, then delete it.
+# Account → My boats: add a boat, rename it (a name can be used only once), then delete it.
 appId: ${APP_ID}
 ---
 - evalScript: ${output.boat = 'Boat ' + Date.now()}
 - evalScript: ${output.sail = 'GER ' + Date.now() % 100000}
+- evalScript: ${output.other = 'Other ' + Date.now()}
 - runFlow: ../subflows/login.yaml
+- runFlow:
+    file: ../subflows/add-boat.yaml
+    env:
+      BOAT_NAME: ${output.other}
+      SAIL_NUMBER: "O 1"
+- back
 - runFlow:
     file: ../subflows/add-boat.yaml
     env:
@@ -18,6 +25,18 @@ appId: ${APP_ID}
       id: "e2e-boat-competitor-name"
       text: ${output.boat}
     timeout: 10000
+- tapOn:
+    id: "e2e-boat-competitor-name"
+- eraseText: 30
+- inputText: ${output.other}
+- hideKeyboard
+- scrollUntilVisible:
+    element: "SAVE"
+    direction: DOWN
+- tapOn: "SAVE"
+- scrollUntilVisible:
+    element: "Already exists."
+    direction: UP
 - tapOn:
     id: "e2e-boat-competitor-name"
 - eraseText: 30
@@ -47,6 +66,8 @@ appId: ${APP_ID}
       id: "e2e-boat-competitor-name"
       text: "New ${output.boat}"
     timeout: 10000
+- tapOn: "Delete"
+- tapOn: "CANCEL"
 - tapOn: "Delete"
 - tapOn: "OK"
 - extendedWaitUntil:

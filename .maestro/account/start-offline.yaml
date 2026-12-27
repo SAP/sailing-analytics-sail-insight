@@ -26,7 +26,7 @@ onFlowComplete:
 - setAirplaneMode: disabled
 # The app needs a moment to notice the connection.
 - repeat:
-    times: 10
+    times: 40
     while:
       notVisible:
         id: "e2e-login-username"

@@ -1,0 +1,17 @@
+# Known bug: tapping a boat in the leaderboard does nothing. Expected: the second
+# column shows the gap to that boat.
+appId: ${APP_ID}
+---
+- evalScript: ${output.eventName = 'Gap ' + E2E_USERNAME + ' ' + Date.now()}
+- runFlow:
+    file: ../subflows/start-competitor-tracking.yaml
+    env:
+      EVENT_NAME: ${output.eventName}
+- tapOn: "My Rank"
+- extendedWaitUntil:
+    visible: ".*Sailor.*"
+    timeout: 30000
+- tapOn: ".*Sailor.*"
+- extendedWaitUntil:
+    visible: "Gap to .*Sailor.*"
+    timeout: 10000
