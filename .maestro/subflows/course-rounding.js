@@ -1,5 +1,8 @@
 // Reads the rounding direction of the first mark of RACE in the event EVENT_NAME
 // from the server: "Port" or "Starboard".
+// The flows ask again until the app's change has arrived; leave a second in between.
+var start = Date.now()
+while (Date.now() - start < 1000) {}
 var base = E2E_BACKEND_URL
 var token = json(http.post(base + '/security/api/restsecurity/access_token', {
   headers: { 'Content-Type': 'application/x-www-form-urlencoded' },

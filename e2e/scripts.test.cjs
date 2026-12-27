@@ -334,7 +334,7 @@ test('regatta second launch inherits the selected ADB server, not first console 
 })
 test('smoke with ps denied launches, verifies, installs on and cleans up only its own AVD', t => {
   const f = fixture(t), sdk = f.env.ANDROID_HOME
-  for (const file of ['platform-tools/adb', 'platforms/android-36/android.jar', 'system-images/android-36/google_apis/x86_64/package.xml']) {
+  for (const file of ['platform-tools/adb', 'platforms/android-36/android.jar', 'system-images/android-36/google_apis_playstore/x86_64/package.xml']) {
     const target = path.join(sdk, file)
     fs.mkdirSync(path.dirname(target), { recursive: true }); fs.writeFileSync(target, '')
   }

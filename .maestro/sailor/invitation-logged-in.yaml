@@ -34,6 +34,12 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: "Account"
     timeout: 60000
+# An invitation that does not exist is explained.
+- stopApp
+- openLink: ${output.inviteLink.replace('leaderboard_name%3D', 'leaderboard_name%3Dno')}
+- extendedWaitUntil:
+    visible: "(?s)This race invitation is invalid or has expired.*"
+    timeout: 60000
 - stopApp
 - openLink: ${output.inviteLink}
 - extendedWaitUntil:

@@ -42,8 +42,6 @@ jobs:
     env:
       E2E_ANDROID_API: "36"
       E2E_ANDROID_ABI: x86_64
-      # The image with the mail, camera and photo apps the journeys use.
-      E2E_ANDROID_TARGET: google_apis_playstore
       E2E_BACKEND_IMAGE: ${{ inputs.backend_image || 'ghcr.io/sap/sailing-analytics:main-202609252301' }}
       E2E_HEADLESS: "1"
       E2E_MAESTRO_VERSION: "2.10.0"

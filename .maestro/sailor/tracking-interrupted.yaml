@@ -29,3 +29,23 @@ onFlowComplete:
     notVisible: "OFFLINE"
     timeout: 30000
 - runFlow: ../subflows/stop-tracking.yaml
+
+# A joined event can also be tracked when there is no connection to begin with.
+- setAirplaneMode: enabled
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn: "Events"
+- tapOn: ${output.eventName}
+- extendedWaitUntil:
+    visible: "Event Overview"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "START TRACKING"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    text: "START TRACKING"
+    retryTapIfNoChange: true
+- runFlow: ../subflows/tracking-started.yaml
+- assertVisible: "OFFLINE"
+- runFlow: ../subflows/stop-tracking.yaml

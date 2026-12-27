@@ -12,7 +12,8 @@ var events = json(http.get(base + '/sailingserver/api/v1/trackedevents?includeAr
 }).body).trackedEvents
 var event = events.filter(function (e) { return e.leaderboardName === EVENT_NAME })[0]
 if (!event) throw new Error('Event not found: ' + EVENT_NAME)
-var checkinUrl = base + '/tracking/checkin?event_id=' + encodeURIComponent(event.eventId) +
+// The phone's address of the backend: the app opens web pages there.
+var checkinUrl = E2E_APP_BACKEND_URL + '/tracking/checkin?event_id=' + encodeURIComponent(event.eventId) +
   '&leaderboard_name=' + encodeURIComponent(event.leaderboardName) +
   '&secret=' + encodeURIComponent(event.regattaSecret)
 if (MARK_NAME) {

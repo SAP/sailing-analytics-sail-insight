@@ -1,7 +1,9 @@
 # Organizer, Race Overview: a discard ("discard after race 2") is stored on the
 # server's leaderboard and can be changed and removed again; a started race opens its
-# SAP Sailing Analytics race page inside the app.
+# SAP Sailing Analytics race page inside the app, if there is a connection.
 appId: ${APP_ID}
+onFlowComplete:
+  - runFlow: ../subflows/network-on.yaml
 ---
 - evalScript: ${output.eventName = 'Scoring ' + E2E_USERNAME + ' ' + Date.now()}
 - runFlow: ../subflows/login.yaml
@@ -82,3 +84,10 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: "Race Overview"
     timeout: 30000
+
+# Without a connection the page is not opened.
+- setAirplaneMode: enabled
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn: "GO TO SAP SAILING ANALYTICS"
+- assertVisible: "Network connection required to perform this action"

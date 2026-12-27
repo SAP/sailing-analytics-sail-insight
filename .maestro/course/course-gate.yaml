@@ -61,6 +61,29 @@ appId: ${APP_ID}
     visible: "[(]RB[)] Red Buoy"
     timeout: 10000
 - takeScreenshot: course-gate
+# The gate's second mark becomes a new one.
+- tapOn: "GM2"
+- extendedWaitUntil:
+    visible: "[(]GM2[)] Gate Mark 2"
+    timeout: 10000
+- tapOn: "(GM2) Gate Mark 2"
+- extendedWaitUntil:
+    visible: "Create New"
+    timeout: 10000
+- swipe:
+    start: "50%,85%"
+    end: "50%,60%"
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    below: "Create New"
+- extendedWaitUntil:
+    notVisible: "GM2"
+    timeout: 10000
+- assertVisible: "NM"
+- swipe:
+    start: "97%,55%"
+    end: "97%,90%"
 # Start → untick "Start and finish are the same": each line gets its own marks. Ticked
 # again they share them, so untick it once more.
 - tapOn:
@@ -107,4 +130,5 @@ appId: ${APP_ID}
     visible: ".*Bottom Gate"
     timeout: 10000
 - assertVisible: "[(]RB[)] Red Buoy"
+- assertVisible: "NM"
 - takeScreenshot: course-gate-reopened

@@ -1,5 +1,5 @@
-# Offline Create shows the network message and leaves the button usable once
-# the connection returns (no stuck spinner).
+# CREATE without a connection shows the network message; once the connection returns
+# the event can be created.
 appId: ${APP_ID}
 onFlowComplete:
   - runFlow: ../subflows/network-on.yaml
@@ -19,8 +19,19 @@ onFlowComplete:
     timeout: 10000
 - takeScreenshot: create-event-offline
 - setAirplaneMode: disabled
-- waitForAnimationToEnd:
-    timeout: 5000
-- assertVisible:
-    text: "CREATE"
-    enabled: true
+# The connection needs a moment to come back; a request without an answer ends after 10 s.
+- repeat:
+    times: 5
+    while:
+      visible: "Create Event"
+    commands:
+      - tapOn:
+          text: "CREATE"
+          optional: true
+      - extendedWaitUntil:
+          notVisible: "Create Event"
+          timeout: 12000
+          optional: true
+- extendedWaitUntil:
+    visible: "Event Overview"
+    timeout: 60000

@@ -9,9 +9,9 @@ appId: ${APP_ID}
       EVENT_NAME: ${output.eventName}
 - tapOn: "My Rank"
 - extendedWaitUntil:
-    visible: ".*Sailor.*"
+    visible: ".*E2E Sailor.*"
     timeout: 30000
-- tapOn: ".*Sailor.*"
+- tapOn: ".*E2E Sailor.*"
 - extendedWaitUntil:
-    visible: "Gap to .*Sailor.*"
+    visible: "Gap to E2E Sailor.*"
     timeout: 10000

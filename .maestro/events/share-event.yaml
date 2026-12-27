@@ -1,7 +1,9 @@
-# Organizer: SHARE EVENT and the share icon in the header offer the same choices: hand the event's SAP Sailing Analytics link to another
-# app or open the overall leaderboard. (INVITE COMPETITORS is not tapped: it
-# creates a link at the production Branch.io service.)
+# Organizer: SHARE EVENT and the share icon in the header offer the same choices: hand the
+# event's SAP Sailing Analytics link to another app or open the overall leaderboard.
+# INVITE COMPETITORS offers the apps to send the invitation with.
 appId: ${APP_ID}
+onFlowComplete:
+  - runFlow: ../subflows/network-on.yaml
 ---
 - evalScript: ${output.eventName = 'Share ' + E2E_USERNAME + ' ' + Date.now()}
 - runFlow: ../subflows/login.yaml
@@ -28,3 +30,24 @@ appId: ${APP_ID}
     visible:
       id: "com.android.chrome:id/.*"
     timeout: 30000
+
+# Without a connection the invitation link is made on the phone, not at the production
+# Branch.io service.
+- launchApp
+- extendedWaitUntil:
+    visible: "Events"
+    timeout: 60000
+- tapOn: "Events"
+- tapOn: ${output.eventName}
+- scrollUntilVisible:
+    element: "INVITE COMPETITORS"
+    direction: DOWN
+    centerElement: true
+- setAirplaneMode: enabled
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn: "INVITE COMPETITORS"
+- extendedWaitUntil:
+    visible: ".*Quick Share.*"
+    timeout: 30000
+- assertVisible: ".*Copy.*"

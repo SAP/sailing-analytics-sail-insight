@@ -11,6 +11,8 @@ onFlowComplete:
     file: ../subflows/create-event.yaml
     env:
       EVENT_NAME: ${output.eventName}
+- tapOn: "DEFINE RACES"
+- runFlow: ../subflows/set-race-time-now.yaml
 - runFlow:
     file: ../subflows/open-invitation.yaml
     env:
@@ -51,6 +53,21 @@ onFlowComplete:
     timeout: 30000
 - assertNotVisible: "Set Time"
 - takeScreenshot: invitation-sailor-race-overview
+- tapOn: "GO TO SAP SAILING ANALYTICS"
+- extendedWaitUntil:
+    visible: "OK|SAP Sailing Analytics"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "OK"
+    commands:
+      - tapOn: "OK"
+- extendedWaitUntil:
+    visible: "SAP Sailing Analytics"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: ${output.eventName}
+    timeout: 60000
 
 # Opening the invitation again tells that this phone has already joined.
 - stopApp

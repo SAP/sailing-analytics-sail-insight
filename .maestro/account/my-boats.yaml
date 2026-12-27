@@ -1,5 +1,7 @@
 # Account → My boats: add a boat, rename it (a name can be used only once), then delete it.
 appId: ${APP_ID}
+onFlowComplete:
+  - runFlow: ../subflows/network-on.yaml
 ---
 - evalScript: ${output.boat = 'Boat ' + Date.now()}
 - evalScript: ${output.sail = 'GER ' + Date.now() % 100000}
@@ -16,7 +18,6 @@ appId: ${APP_ID}
     env:
       BOAT_NAME: ${output.boat}
       SAIL_NUMBER: ${output.sail}
-- takeScreenshot: my-boats-added
 
 # Open the row by its sail number: the NEW BOAT button covers the name.
 - tapOn: ${output.sail}
@@ -78,4 +79,44 @@ appId: ${APP_ID}
     end: "50%,8%"
 - assertVisible: "NEW BOAT"
 - assertNotVisible: ".*${output.boat}"
-- takeScreenshot: my-boats-after-delete
+
+# Without a connection a boat cannot be added.
+- setAirplaneMode: enabled
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn: "NEW BOAT"
+- extendedWaitUntil:
+    visible: "Could not load (boat classes|nationalities)"
+    timeout: 30000
+# One message each for the boat classes and the nationalities.
+- repeat:
+    times: 3
+    while:
+      visible: "OK"
+    commands:
+      - tapOn: "OK"
+      - waitForAnimationToEnd:
+          timeout: 3000
+- tapOn:
+    id: "e2e-boat-competitor-name"
+- inputText: "Offline"
+- tapOn:
+    id: "e2e-boat-class"
+- inputText: "Laser 2"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "e2e-boat-sail-number"
+    direction: DOWN
+- tapOn:
+    id: "e2e-boat-sail-number"
+- eraseText: 20
+- inputText: "OFF 1"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "SAVE"
+    direction: DOWN
+- tapOn: "SAVE"
+- extendedWaitUntil:
+    visible: "Please make sure your device is connected to the internet.*"
+    timeout: 30000

@@ -1,0 +1,23 @@
+# Known bug: when adding another boat, the suggested sail numbers of the own boats are
+# empty rows. Expected: the suggestion shows the number and fills in that boat's data.
+appId: ${APP_ID}
+---
+- evalScript: ${output.sail = 'SUG ' + Date.now() % 100000}
+- runFlow: ../subflows/login.yaml
+- runFlow:
+    file: ../subflows/add-boat.yaml
+    env:
+      BOAT_NAME: "Suggested ${output.sail}"
+      SAIL_NUMBER: ${output.sail}
+- tapOn: "NEW BOAT"
+- scrollUntilVisible:
+    element:
+      id: "e2e-boat-sail-number"
+    direction: DOWN
+- tapOn:
+    id: "e2e-boat-sail-number"
+- eraseText: 20
+- inputText: "SUG"
+- hideKeyboard
+- tapOn: ${output.sail}
+- assertVisible: "Laser 2"

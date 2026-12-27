@@ -12,13 +12,6 @@ sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 [[ -n "$sdk_root" ]] || die "Set ANDROID_HOME or ANDROID_SDK_ROOT to the Android SDK directory."
 export ANDROID_HOME="$sdk_root" ANDROID_SDK_ROOT="$sdk_root"
 abi="$(detect_android_abi)"
-if [[ -z "$E2E_ANDROID_TARGET" ]]; then
-  E2E_ANDROID_TARGET=google_apis
-  if [[ ! -f "$sdk_root/system-images/android-${E2E_ANDROID_API}/google_apis/${abi}/package.xml" && -f "$sdk_root/system-images/android-${E2E_ANDROID_API}/google_apis_playstore/${abi}/package.xml" ]]; then
-    E2E_ANDROID_TARGET=google_apis_playstore
-  fi
-fi
-export E2E_ANDROID_TARGET
 case "$E2E_ANDROID_TARGET" in google_apis|google_apis_playstore) ;; *) die "E2E_ANDROID_TARGET must be google_apis or google_apis_playstore." ;; esac
 avd="sail-$E2E_RUN_TOKEN-$slot"
 image="system-images;android-${E2E_ANDROID_API};${E2E_ANDROID_TARGET};${abi}"

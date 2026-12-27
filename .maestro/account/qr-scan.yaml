@@ -1,0 +1,73 @@
+# A sailor scans the QR code of an event with the phone's camera: on the start screen,
+# and logged in on the Events tab to join it. In the joined event they can share it like
+# the organizer. The emulator's camera shows the code, see e2e/camera-image.cjs.
+appId: ${APP_ID}
+onFlowComplete:
+  - runFlow: ../subflows/network-on.yaml
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible: "LOGIN"
+    timeout: 60000
+- tapOn: "SCAN A QR-CODE"
+- extendedWaitUntil:
+    visible: "JOIN RACE"
+    timeout: 60000
+- assertVisible: "Scanned Regatta"
+- tapOn: "Need help?"
+- extendedWaitUntil:
+    visible:
+      id: "com.google.android.gm:id/.*"
+    timeout: 30000
+
+- runFlow: ../subflows/login.yaml
+- tapOn: "Events"
+- tapOn: "SCAN A QR-CODE"
+- extendedWaitUntil:
+    visible: "JOIN RACE"
+    timeout: 60000
+- assertVisible: "Scanned Regatta"
+- tapOn: "JOIN RACE"
+- waitForAnimationToEnd:
+    timeout: 10000
+# An account without a boat adds one now.
+- runFlow:
+    when:
+      visible:
+        id: "e2e-register-boat-competitor-name"
+    file: ../subflows/register-boat.yaml
+    env:
+      COMPETITOR_NAME: "Scan Sailor"
+      SAIL_NUMBER: "GER 13"
+- extendedWaitUntil:
+    visible: "Welcome to\\s+Sail Insight"
+    timeout: 60000
+- tapOn: "Events"
+- tapOn: "Scanned Regatta"
+- extendedWaitUntil:
+    visible: "Event Overview"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "SHARE EVENT"
+    direction: DOWN
+    centerElement: true
+- tapOn: "SHARE EVENT"
+- tapOn: "Share SAP Sailing Analytics Link"
+- extendedWaitUntil:
+    visible: "(?s).*Check out the following regatta:.*Scanned Regatta.*"
+    timeout: 15000
+- back
+- scrollUntilVisible:
+    element: "INVITE COMPETITORS"
+    direction: DOWN
+    centerElement: true
+- setAirplaneMode: enabled
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn: "INVITE COMPETITORS"
+- extendedWaitUntil:
+    visible: ".*Copy.*"
+    timeout: 30000

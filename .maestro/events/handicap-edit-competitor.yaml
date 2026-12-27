@@ -1,6 +1,9 @@
 # Organizer of a handicap event: after joining, the organizer opens the
-# competitor from the competitor list and changes its time-on-time handicap.
+# competitor from the competitor list and changes its time-on-time handicap, which
+# needs a connection.
 appId: ${APP_ID}
+onFlowComplete:
+  - runFlow: ../subflows/network-on.yaml
 ---
 - evalScript: ${output.eventName = 'Handicap ' + E2E_USERNAME + ' ' + Date.now()}
 - runFlow: ../subflows/login.yaml
@@ -65,3 +68,14 @@ appId: ${APP_ID}
     direction: DOWN
     centerElement: true
 - assertNotVisible: "1.00"
+
+# Without a connection it cannot be saved.
+- tapOn: "1.25"
+- extendedWaitUntil:
+    visible: "Edit competitor"
+    timeout: 30000
+- setAirplaneMode: enabled
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn: "Save"
+- assertVisible: "Network connection required to perform this action"

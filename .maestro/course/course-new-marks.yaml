@@ -1,5 +1,6 @@
 # Organizer: add a new mark and a new line of their own to the course instead of
-# taking marks from the inventory; both survive saving and reopening.
+# taking marks from the inventory; both survive saving and reopening, and
+# another race can use the line again.
 appId: ${APP_ID}
 ---
 - evalScript: ${output.eventName = 'Marks ' + E2E_USERNAME + ' ' + Date.now()}
@@ -65,3 +66,59 @@ appId: ${APP_ID}
     visible: "[(]NL[)] New Line"
     timeout: 10000
 - takeScreenshot: course-new-marks-reopened
+
+# Saving gave the next race the same course. Remove its line and pick the first race's.
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible: "Race Overview"
+    timeout: 30000
+- tapOn:
+    text: "S-•-•-NL-F"
+    index: 1
+- extendedWaitUntil:
+    visible: ".*Start/Finish Pin.*"
+    timeout: 30000
+- tapOn:
+    point: "53%,17%"
+- extendedWaitUntil:
+    visible: "[(]NM[)] New Mark"
+    timeout: 10000
+- tapOn:
+    point: "82%,17%"
+- extendedWaitUntil:
+    visible: "[(]NL[)] New Line"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "Delete this Mark from Course"
+    direction: DOWN
+- tapOn: "Delete this Mark from Course"
+- extendedWaitUntil:
+    notVisible: "[(]NL[)] New Line"
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    point: "68%,17%"
+- extendedWaitUntil:
+    visible: "Create New"
+    timeout: 10000
+# Lines and gates are at the end of the list.
+- repeat:
+    times: 5
+    while:
+      notVisible: "[(]NL[)] New Line"
+    commands:
+      - swipe:
+          start: "50%,48%"
+          end: "50%,28%"
+- tapOn: "[(]NL[)] New Line"
+- extendedWaitUntil:
+    visible: "Defining Line Marks"
+    timeout: 10000
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Course successfully saved"
+    timeout: 30000
+- assertVisible:
+    text: "S-•-•-NL-F"
+    index: 1

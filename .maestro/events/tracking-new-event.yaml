@@ -1,6 +1,8 @@
 # Tracking tab, START TRACKING: an event the sailor has not joined yet is joined
-# first and then tracked; CREATE A NEW EVENT in that list opens the event form.
+# first, which needs a connection, and then tracked; CREATE A NEW EVENT in that list opens the event form.
 appId: ${APP_ID}
+onFlowComplete:
+  - runFlow: ../subflows/network-on.yaml
 ---
 - evalScript: ${output.eventName = 'Late ' + E2E_USERNAME + ' ' + Date.now()}
 - runFlow: ../subflows/login.yaml
@@ -19,11 +21,30 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: ${output.eventName}
     timeout: 30000
+- setAirplaneMode: enabled
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn: ${output.eventName}
+# The app's background-location notice, shown until tracking has started once.
+- extendedWaitUntil:
+    visible: "OK"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Background Location Access"
+    commands:
+      - tapOn: "OK"
+- extendedWaitUntil:
+    visible: "You need to connect to the internet to complete your registration.*"
+    timeout: 15000
+- setAirplaneMode: disabled
+- tapOn: "OK"
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn: ${output.eventName}
 - extendedWaitUntil:
     visible: "OK|JOIN RACE"
     timeout: 30000
-# The app's background-location notice, once per installation.
 - runFlow:
     when:
       visible: "OK"

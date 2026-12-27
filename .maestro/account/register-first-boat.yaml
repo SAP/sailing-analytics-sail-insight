@@ -1,6 +1,7 @@
 # A new sailor registers and adds their boat, with a handicap, in the onboarding right away.
 appId: ${APP_ID}
 onFlowComplete:
+  - runFlow: ../subflows/network-on.yaml
   - clearState
 ---
 - evalScript: ${output.username = E2E_USERNAME + 'b' + Date.now()}
@@ -27,11 +28,33 @@ onFlowComplete:
     element:
       id: "e2e-register-boat-competitor-name"
     direction: UP
+# Without a connection the form stays and says why.
+- setAirplaneMode: enabled
+- waitForAnimationToEnd:
+    timeout: 5000
 - runFlow:
     file: ../subflows/register-boat.yaml
     env:
       COMPETITOR_NAME: "First Boat"
       SAIL_NUMBER: "GER 1"
+- assertVisible: "Network connection required to perform this action"
+- setAirplaneMode: disabled
+- repeat:
+    times: 5
+    while:
+      visible:
+        id: "e2e-register-boat-class"
+    commands:
+      - tapOn:
+          text: "ADD BOAT"
+          below:
+            id: "e2e-register-boat-class"
+          optional: true
+      - extendedWaitUntil:
+          notVisible:
+            id: "e2e-register-boat-class"
+          timeout: 12000
+          optional: true
 - extendedWaitUntil:
     visible:
       text: "Account"

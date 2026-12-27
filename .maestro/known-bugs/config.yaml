@@ -1,0 +1,5 @@
+executionOrder:
+  continueOnFailure: true
+  flowsOrder:
+    # Looks for the boat it creates; an account that has boats joins with another one.
+    - leaderboard-gap-to-competitor
