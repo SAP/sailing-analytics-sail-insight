@@ -1,6 +1,6 @@
+import { showErrorAlert } from 'helpers/errorAlert'
 import { isString, maxBy } from 'lodash'
 import { compose, all, pick, isNil, values } from 'ramda'
-import { Alert } from 'react-native'
 
 import I18n from 'i18n'
 import { CheckInUpdate } from 'models'
@@ -39,7 +39,7 @@ export const startTracking = ({ data, navigation, useLoadingSpinner = true }: an
   const checkInData = isString(data) ? getCheckInByLeaderboardName(data)(getState()) : data
 
   if (!checkInData) {
-    Alert.alert(I18n.t('caption_start_tracking'), getUnknownErrorMessage())
+    showErrorAlert(I18n.t('caption_start_tracking'), getUnknownErrorMessage())
     return
   }
 
@@ -55,7 +55,7 @@ export const startTracking = ({ data, navigation, useLoadingSpinner = true }: an
     if (isNetworkConnected) {
       navigation.navigate(Screens.JoinRegattaForTracking, { data: checkInData })
     } else {
-      Alert.alert('', I18n.t('error_offline_competitor_registration'))
+      showErrorAlert('', I18n.t('error_offline_competitor_registration'))
     }
     return
   }
@@ -111,7 +111,7 @@ export const startTracking = ({ data, navigation, useLoadingSpinner = true }: an
     }
   } catch (err) {
     Logger.debug('startTracking error', err)
-    Alert.alert(getErrorDisplayMessage(err))
+    showErrorAlert(getErrorDisplayMessage(err), undefined, err)
   } finally {
     if (useLoadingSpinner) {
       dispatch(updateLoadingCheckInFlag(false))

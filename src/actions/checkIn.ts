@@ -1,5 +1,5 @@
+import { showErrorAlert } from 'helpers/errorAlert'
 import I18n from 'i18n'
-import { Alert } from 'react-native'
 import { createAction } from 'redux-actions'
 import { always, applySpec, compose, concat, defaultTo, filter, findLast, has, head, isNil,
   map, partition, pick, prop, propEq, reject, toPairs, is, cond, anyPass, T, F  } from 'ramda'
@@ -382,7 +382,7 @@ export const joinLinkInvitation = (checkInUrl: string, navigation: any) =>
     dispatch(updateLoadingCheckInFlag(false))
     if (error) {
       // workaround for stuck fullscreen loading indicator when alert is called
-      setTimeout(async () => Alert.alert(getInvitationErrorMessage(error)), 800)
+      setTimeout(async () => showErrorAlert(getInvitationErrorMessage(error), undefined, error), 800)
     }
   }
 }

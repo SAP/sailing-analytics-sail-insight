@@ -9,6 +9,7 @@ import createSagaMiddleware from 'redux-saga'
 import ReduxThunk from 'redux-thunk'
 
 import { DEV_MODE } from 'environment'
+import { writePersistentLog } from 'helpers/PersistentLog'
 import Reducers from 'reducers'
 import rootSaga from 'sagas'
 import { initializePersistor, initializeStore } from 'store'
@@ -35,6 +36,7 @@ const persistConfig = {
 
 const sagaMiddleware = createSagaMiddleware({
   onError: (error: Error, { sagaStack }) => {
+    void writePersistentLog('ERROR', 'Unhandled saga error', error)
     crashlytics().setAttribute('saga', 'true')
     crashlytics().setAttribute('sagaStack', sagaStack)
     crashlytics().recordError(error)

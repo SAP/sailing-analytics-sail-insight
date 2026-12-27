@@ -1,3 +1,4 @@
+import { showErrorAlert } from 'helpers/errorAlert'
 import React from 'react'
 import { always, cond, prop, T } from 'ramda'
 import { Alert, View, ImageBackground } from 'react-native'
@@ -146,7 +147,7 @@ class JoinRegatta extends React.Component<{
       }
     } catch (err) {
       console.error(err)
-      Alert.alert(getInvitationErrorMessage(err))
+      showErrorAlert(getInvitationErrorMessage(err), undefined, err)
     } finally {
       this.setState({ isLoading: false })
     }

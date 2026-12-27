@@ -8,6 +8,8 @@ class ApiException extends Error {
     return newInstance
   }
   public baseTypeName: string = ApiException.NAME
+  public diagnosticRoute?: string
+  public requestMethod?: string
   public data?: any
   public status?: number
 

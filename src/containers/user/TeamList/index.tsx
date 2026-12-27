@@ -1,3 +1,4 @@
+import { writePersistentLog } from 'helpers/PersistentLog'
 import React from 'react'
 import { TouchableOpacity, ViewProps } from 'react-native'
 import { connect } from 'react-redux'
@@ -43,6 +44,7 @@ class TeamList extends React.Component<ViewProps & {
     try {
       await this.props.fetchUserInfo()
     } catch (err) {
+      void writePersistentLog('WARN', 'Team list failed', err)
       Logger.warn(err)
     } finally {
       this.setState({ refreshing: false })

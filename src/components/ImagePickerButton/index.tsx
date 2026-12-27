@@ -1,3 +1,4 @@
+import { writePersistentLog } from 'helpers/PersistentLog'
 import { connectActionSheet } from '@expo/react-native-action-sheet'
 import React from 'react'
 import { Dimensions, ImageProps } from 'react-native'
@@ -136,6 +137,7 @@ class ImagePickerButton extends React.Component<ImageProps & {
           const image = await method(PICKER_OPTIONS)
           this.handleSelectedPhoto(image)
         } catch (e) {
+          void writePersistentLog('WARN', 'Image selection failed', e)
           Logger.warn(e)
         }
       },

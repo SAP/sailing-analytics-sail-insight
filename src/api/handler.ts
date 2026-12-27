@@ -1,5 +1,6 @@
 import { normalize } from 'normalizr'
 
+import { diagnosticUrl } from 'helpers/diagnosticsRedaction'
 import ApiDataException from './ApiDataException'
 import ApiException from './ApiException'
 import AuthException from './AuthException'
@@ -67,7 +68,17 @@ const requestWithHandler = (dataHandler?: (response: any) => any) => async (
 ) => {
   const { dataSchema, dataProcessor, ...options } = allOptions
   const response = await networking.request(url, options)
-  let data = await defaultResponseHandler(dataHandler)(response)
+  let data
+  try {
+    data = await defaultResponseHandler(dataHandler)(response)
+  } catch (error) {
+    // Metadata only; keep the exception type, body and control flow intact.
+    if (error instanceof ApiException) {
+      error.diagnosticRoute = diagnosticUrl(url)
+      error.requestMethod = options.method || 'GET'
+    }
+    throw error
+  }
   data = dataProcessor ? dataProcessor(data) : data
   return dataSchema && data ? normalize(data, dataSchema) : data
 }
