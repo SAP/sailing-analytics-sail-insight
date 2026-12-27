@@ -17,7 +17,7 @@ require_avd() {
   require_run
   [[ "$serial" =~ ^emulator-[0-9]{4}$ && -f "$E2E_WORK_DIR/$serial.owner" ]] || die 'Not a run-owned emulator.'
   slot="$(<"$E2E_WORK_DIR/$serial.owner")"
-  [[ "$slot" == a || "$slot" == b ]] || die 'Bad AVD receipt.'
+  [[ "$slot" == [a-d] ]] || die 'Bad AVD receipt.'
   name="sail-$E2E_RUN_TOKEN-$slot"
   [[ -f "$ANDROID_AVD_HOME/$name.ini" ]] || die 'Disposable AVD is missing from this run.'
   owned_process_status "emulator-$slot" || die 'Run-owned emulator supervisor has no live child.'

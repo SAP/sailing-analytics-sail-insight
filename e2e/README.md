@@ -7,7 +7,7 @@ From the repository root:
 | `./e2e/android.sh smoke` | Only the fixed login-validation flow on a new Android emulator. |
 | `./e2e/android.sh flows FLOW...` | **While changing something:** only the given journeys. In a terminal the app stays open afterwards; press Enter to run them again after an edit. |
 | `./e2e/android.sh account` / `events` / `course` / `sailor` | **After a change:** the journeys of the area it touches, `.maestro/<area>/`. Expected to pass. |
-| `./e2e/android.sh journeys` | Exceptional: all four areas on one emulator. |
+| `./e2e/android.sh journeys` | All four areas at the same time, each on its own emulator. |
 | `./e2e/android.sh known-bugs` | `.maestro/known-bugs/`: one regression test per known bug. Each fails until its bug is fixed. |
 | `./e2e/android.sh regatta` | Separate two-emulator race: organizer defines the course, sailor joins anonymously, both track; verify both finished, winner on the SAP backend, and the in-app result. |
 | `node --test e2e/*.test.cjs` | Host checks only, after `corepack yarn install --immutable`. Not a substitute for either native run. |
@@ -29,7 +29,7 @@ Not covered: opening an invitation link while the app is already running and sho
 
 ### Setup shared by the journeys
 
-A journey tests its own steps, not its setup. The app stays logged in from one journey to the next (`subflows/login.yaml`), and events are created through the API (`subflows/create-event.yaml`); logging in and creating an event in the app have their own journeys. The phone's camera shows the QR code of an invitation (`camera-image.cjs`). A journey that needs a fresh phone runs `clearState`, and one that uses another identity clears it when it ends. Two journeys need an account without boats, so they run first in `sailor` and only once per run: `competitor-boat-validation` and, right after it, `leaderboard`.
+A journey tests its own steps, not its setup. The app stays logged in from one journey to the next (`subflows/login.yaml`), and events are created through the API (`subflows/create-event.yaml`); logging in and creating an event in the app have their own journeys. The phone's camera shows the QR code of an invitation (`camera-image.cjs`). A journey that registers another account belongs to `account`, because the server accepts one registration a minute. A journey that needs a fresh phone runs `clearState`, and one that uses another identity clears it when it ends. Two journeys need an account without boats, so they run first in `sailor` and only once per run: `competitor-boat-validation` and, right after it, `leaderboard`.
 
 ### Artifacts
 

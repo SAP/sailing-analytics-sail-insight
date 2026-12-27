@@ -58,8 +58,26 @@ run_registered() {
 }
 case "$mode" in
   smoke) E2E_FLOWS="$ROOT_DIR/.maestro/account/auth-login-validation.yaml" "$ROOT_DIR/e2e/run-on-device.sh" ;;
-  # sailor first: it needs the account before it has boats.
-  journeys) run_registered "$ROOT_DIR"/.maestro/{sailor,account,events,course} ;;
+  # Each area has a phone and an account of its own. The server accepts one registration a
+  # minute, so the phones start apart; account, which registers again later, starts last.
+  journeys)
+    "$ROOT_DIR/e2e/install-maestro.sh"
+    "$ROOT_DIR/e2e/start-metro.sh"
+    pids=()
+    for area in a:course b:events c:sailor d:account; do
+      slot="${area%%:*}" area="${area#*:}"
+      if [[ "$slot" != a ]]; then
+        sleep 45
+        E2E_EMULATOR_PORT='' "$ROOT_DIR/e2e/start-emulator.sh" "$slot"
+      fi
+      E2E_ANDROID_SERIAL="$(<"$E2E_WORK_DIR/android-$slot.serial")" E2E_ARTIFACTS_DIR="$E2E_ARTIFACTS_DIR/$area" \
+        E2E_USERNAME="$E2E_USERNAME$slot" E2E_EMAIL="$slot$E2E_EMAIL" run_registered "$ROOT_DIR/.maestro/$area" &
+      pids+=($!)
+    done
+    status=0
+    for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+    exit "$status"
+    ;;
   account|events|course|sailor|known-bugs) run_registered "$ROOT_DIR/.maestro/$mode" ;;
   flows)
     status=0
