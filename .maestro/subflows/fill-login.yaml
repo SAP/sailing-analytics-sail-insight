@@ -8,17 +8,17 @@ appId: ${APP_ID}
 - tapOn:
     id: "e2e-login-username"
 - setClipboard: ${USERNAME}
-- pasteText
-# On a busy computer the first letter can get lost: correct it.
-- repeat:
-    times: 3
-    while:
-      notVisible:
-        id: "e2e-login-username"
-        text: ${USERNAME}
+# On a busy computer the first letter can get lost: type it again.
+- retry:
+    maxRetries: 3
     commands:
       - eraseText: 40
       - pasteText
+      - extendedWaitUntil:
+          visible:
+            id: "e2e-login-username"
+            text: ${USERNAME}
+          timeout: 3000
 - tapOn:
     id: "e2e-login-password"
 - setClipboard: ${E2E_PASSWORD}

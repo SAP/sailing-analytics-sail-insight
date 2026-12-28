@@ -3,7 +3,8 @@
 set -euo pipefail
 # No serial or project supplied by the caller is ever used.
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-journeys=(course events races tracking joining boats marks account)
+# Longest first: a phone that is done takes the next area.
+journeys=(course races tracking events joining marks registration boats competitors account)
 all=("${journeys[@]}" known-bugs-course known-bugs-tracking known-bugs-other regatta)
 usage() { echo "Usage: e2e/android.sh [AREA...] | flows FLOW...   Areas: ${all[*]} (default: ${journeys[*]})" >&2; exit 2; }
 flows=()
@@ -82,7 +83,7 @@ run_area() { # area phone number
   E2E_ANDROID_SERIAL="$(<"$E2E_WORK_DIR/android-$2.serial")"
   export E2E_ANDROID_SERIAL ANDROID_SERIAL="$E2E_ANDROID_SERIAL" E2E_ARTIFACTS_DIR="$E2E_ARTIFACTS_DIR/$1"
   # The area's account. The server accepts one registration a minute from an address, so
-  # each comes from its own; registering in the app is tested by the journeys in account.
+  # each comes from its own; registering in the app is tested by the journeys in registration.
   export E2E_USERNAME="$E2E_USERNAME$3" E2E_EMAIL="$3$E2E_EMAIL"
   curl -fsS -o /dev/null -G -X POST -H "X-Forwarded-For: 10.0.0.$3" --data-urlencode "username=$E2E_USERNAME" \
     --data-urlencode "password=$E2E_PASSWORD" --data-urlencode "email=$E2E_EMAIL" "$E2E_BACKEND_URL/security/api/restsecurity/create_user" || die "No account for $1."
@@ -106,9 +107,13 @@ if [[ "$1" == flows ]]; then
 fi
 areas=("$@")
 # shellcheck disable=SC2329 # run in the background
-run_phone() { # phone number: every fifth area, one after the other
+run_phone() { # phone number: takes the next area until none is left
   local i status=0
-  for ((i = $1; i < ${#areas[@]}; i += phones)); do
+  for ((i = 0; i < ${#areas[@]}; i++)); do
+    if ! mkdir "$E2E_WORK_DIR/area-$i" 2>/dev/null; then # taken by another phone
+      [[ -d "$E2E_WORK_DIR/area-$i" ]] || return 1
+      continue
+    fi
     if ( run_area "${areas[i]}" "${slots[$1]}" "$i" ); then log "${areas[i]}: passed"; else log "${areas[i]}: FAILED"; status=1; fi
   done
   return "$status"

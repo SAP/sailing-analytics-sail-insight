@@ -17,16 +17,17 @@ appId: ${APP_ID}
 - tapOn:
     text: "Events"
 # Pull to refresh until it is listed; the newest event is on top.
-- repeat:
-    times: 5
-    while:
-      notVisible: ${EVENT_NAME}
+- retry:
+    maxRetries: 3
     commands:
       - swipe:
           start: "50%,40%"
           end: "50%,80%"
           duration: 1000
-      - waitForAnimationToEnd
+      - extendedWaitUntil:
+          visible: ${EVENT_NAME}
+          timeout: 7000
+- waitForAnimationToEnd
 - tapOn: ${EVENT_NAME}
 - extendedWaitUntil:
     visible: "Event Overview"

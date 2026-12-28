@@ -5,7 +5,7 @@ From the repository root:
 | Command | What it exercises |
 | --- | --- |
 | `./e2e/android.sh flows FLOW...` | **While changing something:** only the given journeys. In a terminal the app stays open afterwards; press Enter to run them again after an edit. |
-| `./e2e/android.sh AREA...` | **After a change:** the journeys of the areas it touches, `.maestro/<area>/`: `account`, `boats`, `course`, `events`, `joining`, `marks`, `races`, `tracking`. Expected to pass. |
+| `./e2e/android.sh AREA...` | **After a change:** the journeys of the areas it touches, `.maestro/<area>/`: `account`, `boats`, `competitors`, `course`, `events`, `joining`, `marks`, `races`, `registration`, `tracking`. Expected to pass. |
 | `./e2e/android.sh` | All eight of them. |
 | `./e2e/android.sh known-bugs-course` / `known-bugs-tracking` / `known-bugs-other` | One regression test per known bug. Each fails until its bug is fixed. |
 | `./e2e/android.sh regatta` | A race of two phones: the organizer defines the course, a sailor without an account joins by the QR code on the organizer's screen, both track; both finish in the expected order on the server, and the app shows the result. |

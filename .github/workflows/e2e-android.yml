@@ -36,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [account, boats, course, events, joining, marks, races, tracking, known-bugs-course, known-bugs-tracking, known-bugs-other, regatta]
+        suite: [account, boats, competitors, course, events, joining, marks, races, registration, tracking, known-bugs-course, known-bugs-tracking, known-bugs-other, regatta]
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
