@@ -175,13 +175,6 @@ test('refuses unknown areas', t => {
   for (const args of ['nothing', 'course nothing', 'flows']) assert.equal(f.run('e2e/android.sh ' + args).status, 2)
   assert.equal(f.calls(), '')
 })
-test('the uploaded report contains neither links nor the password', async t => {
-  const { f, env } = await ownerFixture(t)
-  f.mock('maestro', `while [[ "$1" != --output ]]; do shift; done
-echo "<failure>app://open?checkinUrl=http%3A%2F%2Fx%3Fsecret%3Dabc is not $E2E_PASSWORD</failure>" >"$2"`)
-  ok(f.run('e2e/run-on-device.sh one.yaml', { ...env, E2E_PASSWORD: 'E2e-1$!Aa9' }))
-  assert.equal(fs.readFileSync(path.join(f.env.E2E_ARTIFACTS_DIR, 'maestro-junit.xml'), 'utf8'), '<failure>(link) is not (password)</failure>\n')
-})
 test('no inherited cleanup receipt can terminate an unrelated live PID', async t => {
   const { f, env } = await ownerFixture(t)
   fs.writeFileSync(path.join(f.env.E2E_WORK_DIR, 'metro.pid'), String(process.pid))

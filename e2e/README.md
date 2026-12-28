@@ -28,11 +28,11 @@ Not covered: opening an invitation link while the app is already running and sho
 
 ### Setup shared by the journeys
 
-A journey tests its own steps, not its setup. The app stays logged in from one journey to the next (`subflows/login.yaml`), and events are created through the API (`subflows/create-event.yaml`); logging in and creating an event in the app have their own journeys. The phone's camera shows the QR code of an invitation (`camera-image.cjs`). Every area has an account of its own, created through the API. Journeys that register an account in the app belong to `account`, because the server accepts one registration a minute from the same address. A journey that needs a fresh phone runs `clearState`, one that needs an account without boats runs `subflows/no-boats.yaml`, and one that uses another identity clears it when it ends. So the order of the journeys does not matter.
+A journey tests its own steps, not its setup. The app stays logged in from one journey to the next (`subflows/login.yaml`), and events are created through the API (`subflows/create-event.yaml`); logging in and creating an event in the app have their own journeys. The phone's camera shows the QR code of an invitation (`camera-image.cjs`). Every area has an account of its own, created through the API. Journeys that register an account in the app belong to `registration`, because the server accepts one registration a minute from the same address. A journey that needs a fresh phone runs `clearState`, one that needs an account without boats runs `subflows/no-boats.yaml`, and one that uses another identity clears it when it ends. So the order of the journeys does not matter.
 
 ### Artifacts
 
-Results are in the run's directory under `e2e/artifacts/`. Treat them as sensitive: command traces, logs and automatic failure screenshots contain the run's credentials and invitation links. CI uploads only JUnit results, `takeScreenshot` images and the regatta's server result. JUnit failure messages are stored without links and the password. Do not add `takeScreenshot` where a password or a QR code is on screen (Event Overview until the event has ended, Bind with Tracker, the camera).
+Results are in the run's directory under `e2e/artifacts/`. CI uploads all of them. The accounts and invitation links in them only work on the run's own backend, which is deleted at the end.
 
 ### Local ADB server ports
 

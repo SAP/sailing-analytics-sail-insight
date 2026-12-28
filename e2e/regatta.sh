@@ -57,7 +57,7 @@ node "$ROOT_DIR/e2e/regatta.cjs" sail "$serial_a:12" "$serial_b:8" || die "Saili
 node "$ROOT_DIR/e2e/regatta.cjs" verify "$MAESTRO_REGATTA_NAME" | tee "$art/server-result.json"
 # This known bug needs two boats. Only its own failure lets the regatta go on.
 if ! run_on "$serial_a" "$art/a/known-bug" "$ROOT_DIR/.maestro/regatta/known-bug-leaderboard-lists-all-boats.yaml"; then
-  grep -q 'Guest Boat.* is visible' "$art/a/known-bug/maestro-junit.xml" || die 'The known-bug check failed for another reason.'
+  grep -qF 'Assertion is false: ".*Guest Boat.*" is visible' "$art/a/known-bug/maestro-junit.xml" || die 'The known-bug check failed for another reason.'
   echo "${GITHUB_ACTIONS:+::error::}Known-bug check failed (leaderboard right after a rank refresh lists only the own boat); see its JUnit."
 fi
 run_on "$serial_a" "$art/a/results" "$ROOT_DIR/.maestro/regatta/results.yaml"

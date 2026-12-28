@@ -15,8 +15,11 @@ onFlowComplete:
     text: "Tracking"
 - assertVisible: "My Rank"
 - tapOn: "My Rank"
+# The own boat first: only a leaderboard that has loaded can show the known bug.
+- extendedWaitUntil:
+    visible: ".*Organizer Boat.*"
+    timeout: 60000
 - extendedWaitUntil:
     visible: ".*Guest Boat.*"
     timeout: 60000
-- assertVisible: ".*Organizer Boat.*"
 - takeScreenshot: regatta-leaderboard-all-boats

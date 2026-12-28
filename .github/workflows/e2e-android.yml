@@ -100,11 +100,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: android-e2e-${{ matrix.suite }}-${{ github.run_id }}-${{ github.run_attempt }}
-          # Only reviewed evidence. Command traces, logs and automatic screenshots
-          # stay behind: they contain credentials and invitation links/QR codes.
-          path: |
-            e2e/artifacts/**/maestro-junit.xml
-            e2e/artifacts/**/takeScreenshot/*.png
-            e2e/artifacts/**/server-result.json
+          path: e2e/artifacts/
           if-no-files-found: ignore
           retention-days: 14

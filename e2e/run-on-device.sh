@@ -47,10 +47,6 @@ set +e
   "$@")
 status=$?
 set -e
-# CI uploads this report: a failure message must not show a link (invitations) or the password.
-if [[ -f "$E2E_ARTIFACTS_DIR/maestro-junit.xml" ]]; then
-  perl -pi -e 's{[a-z]+://[^\s<"]+}{(link)}gi; s/\Q$ENV{E2E_PASSWORD}\E/(password)/g' "$E2E_ARTIFACTS_DIR/maestro-junit.xml"
-fi
 adb -s "$E2E_ANDROID_SERIAL" logcat -d >"$E2E_ARTIFACTS_DIR/android-logcat.txt" 2>&1 || true
 adb -s "$E2E_ANDROID_SERIAL" shell dumpsys package "$E2E_APP_ID" >"$E2E_ARTIFACTS_DIR/app-package.txt" 2>&1 || true
 if (( status != 0 )); then

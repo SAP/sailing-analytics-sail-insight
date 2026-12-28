@@ -41,7 +41,7 @@ const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms))
 const leaderboard = (token, name) =>
   call(`/sailingserver/api/v2/leaderboards/${encodeURIComponent(name)}?raceDetails=ALL`, { token })
 
-// Both boats must have finished R1, the organizer's (faster) one first.
+// Exactly the two boats, both finished R1, the organizer's (faster) one first.
 const verify = async (token, name, { timeoutMs = 300000 } = {}) => {
   const deadline = Date.now() + timeoutMs
   let summary
@@ -55,7 +55,7 @@ const verify = async (token, name, { timeoutMs = 300000 } = {}) => {
       }
     })
     const result = summary.filter(c => c.finished).map(c => `${c.rank ?? c.trackedRank}. ${c.name} ${c.sailId}`).sort().join(', ')
-    if (result === '1. Organizer Boat GER 1, 2. Guest Boat DEN 2') return { race: 'R1', competitors: summary }
+    if (summary.length === 2 && result === '1. Organizer Boat GER 1, 2. Guest Boat DEN 2') return { race: 'R1', competitors: summary }
     await sleep(5000)
   }
   throw new Error(`R1 was not scored as expected in time: ${JSON.stringify(summary)}`)

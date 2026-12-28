@@ -76,8 +76,7 @@ appId: ${APP_ID}
       BOAT_NAME: ${output.boat}
       EXPECTED: "no"
 
-# Take a photo with the camera. It can show a QR code: no screenshot of it, and the
-# boat is deleted in the end so that it is on no later one.
+# Take a photo with the camera.
 - tapOn: ${output.sail}
 - extendedWaitUntil:
     visible:
